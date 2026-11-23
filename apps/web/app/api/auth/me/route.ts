@@ -6,18 +6,19 @@ import { hashToken } from '@ai-course/core/auth';
 
 export const dynamic = 'force-dynamic';
 
+/** Гость — это не ошибка: отвечаем 200 с пустым пользователем, чтобы не шуметь в консоли. */
 export async function GET() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!token) return NextResponse.json({ user: null }, { status: 401 });
+  if (!token) return NextResponse.json({ user: null });
 
   const renewed = await renewSession(token);
-  if (!renewed) return NextResponse.json({ user: null }, { status: 401 });
+  if (!renewed) return NextResponse.json({ user: null });
 
   const session = await getPrisma().session.findUnique({
     where: { tokenHash: hashToken(token) },
     include: { user: true },
   });
-  if (!session) return NextResponse.json({ user: null }, { status: 401 });
+  if (!session) return NextResponse.json({ user: null });
 
   const response = NextResponse.json({
     user: {
