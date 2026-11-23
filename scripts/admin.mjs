@@ -18,6 +18,7 @@ import {
   LOGIN_MESSAGE,
   normalizeLogin,
 } from '../packages/core/src/auth/index.ts';
+import { isEntitlementActive } from '../packages/core/src/entitlements/index.ts';
 
 function loadEnv() {
   const candidates = [
@@ -160,6 +161,114 @@ async function main() {
         return;
       }
 
+      case 'grant': {
+        const logins = options.file
+          ? fs
+              .readFileSync(options.file, 'utf8')
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean)
+          : [requireLogin(options.login, '--login или --file')];
+
+        const productSlug = options.product ?? 'course-unified';
+        const validUntil = options.until ? new Date(`${options.until}T23:59:59`) : null;
+        if (options.until && Number.isNaN(validUntil?.getTime())) fail('дата в --until неверна');
+
+        for (const raw of logins) {
+          const login = normalizeLogin(raw);
+          if (!isValidLogin(login)) {
+            console.error(`пропущен ${raw}: ${LOGIN_MESSAGE}`);
+            continue;
+          }
+
+          const user =
+            (await prisma.user.findUnique({ where: { login } })) ??
+            (await prisma.user.create({ data: { login } }));
+
+          const active = await prisma.entitlement.findFirst({
+            where: { userId: user.id, productSlug, revokedAt: null },
+          });
+
+          if (active) {
+            await prisma.entitlement.update({
+              where: { id: active.id },
+              data: { validUntil },
+            });
+            await prisma.auditLog.create({
+              data: {
+                subjectId: user.id,
+                action: 'entitlement.extended',
+                details: { productSlug, validUntil: validUntil?.toISOString() ?? null, channel: 'cli' },
+              },
+            });
+            console.log(`${login}: срок обновлён (${productSlug})`);
+          } else {
+            await prisma.entitlement.create({
+              data: { userId: user.id, productSlug, validUntil, source: 'manual' },
+            });
+            await prisma.auditLog.create({
+              data: {
+                subjectId: user.id,
+                action: 'entitlement.granted',
+                details: { productSlug, validUntil: validUntil?.toISOString() ?? null, channel: 'cli' },
+              },
+            });
+            console.log(`${login}: доступ выдан (${productSlug})`);
+          }
+        }
+        return;
+      }
+
+      case 'revoke': {
+        const login = requireLogin(options.login, '--login');
+        const productSlug = options.product ?? 'course-unified';
+        const reason = options.reason ?? 'без причины';
+
+        const user = await prisma.user.findUnique({ where: { login } });
+        if (!user) fail(`пользователь ${login} не найден`);
+
+        const active = await prisma.entitlement.findFirst({
+          where: { userId: user.id, productSlug, revokedAt: null },
+        });
+        if (!active) fail(`у ${login} нет действующего доступа к ${productSlug}`);
+
+        await prisma.entitlement.update({
+          where: { id: active.id },
+          data: { revokedAt: new Date(), revokeReason: reason },
+        });
+        await prisma.auditLog.create({
+          data: {
+            subjectId: user.id,
+            action: 'entitlement.revoked',
+            details: { productSlug, reason, channel: 'cli' },
+          },
+        });
+
+        console.log(`Доступ ${login} к ${productSlug} отозван: ${reason}`);
+        return;
+      }
+
+      case 'list-access': {
+        const login = requireLogin(options.login, '--login');
+        const user = await prisma.user.findUnique({
+          where: { login },
+          include: { entitlements: { orderBy: { grantedAt: 'desc' } } },
+        });
+        if (!user) fail(`пользователь ${login} не найден`);
+
+        if (user.entitlements.length === 0) {
+          console.log(`${login}: доступов нет`);
+          return;
+        }
+
+        for (const item of user.entitlements) {
+          const state = isEntitlementActive(item) ? 'действует' : item.revokedAt ? 'отозван' : 'истёк';
+          const until = item.validUntil ? `до ${item.validUntil.toISOString().slice(0, 10)}` : 'бессрочно';
+          console.log(`${item.productSlug.padEnd(18)} ${until.padEnd(24)} ${state}`);
+        }
+        return;
+      }
+
       case 'clear-throttle': {
         const { count } = await prisma.throttleCounter.deleteMany({});
         console.log(`Счётчики попыток очищены: ${count}`);
@@ -194,6 +303,9 @@ async function main() {
             '  create-owner --login <логин> [--password <пароль>] [--force]',
             '  reset-password --login <логин> [--password <пароль>]',
             '  change-login --from <старый> --to <новый>',
+            '  grant --login <логин> [--product course-unified] [--until 2027-01-01] [--file logins.txt]',
+            '  revoke --login <логин> [--product course-unified] [--reason "возврат"]',
+            '  list-access --login <логин>',
             '  clear-throttle',
             '  list-users',
           ].join('\n'),

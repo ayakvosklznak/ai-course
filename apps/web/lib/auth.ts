@@ -185,3 +185,7 @@ export function safeNext(value: string | null): string {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return '/';
   return value;
 }
+
+export function isStaff(user: CurrentUser | null): boolean {
+  return user?.role === 'ADMIN' || user?.role === 'OWNER';
+}

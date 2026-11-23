@@ -22,19 +22,39 @@ enum Role {
 }
 
 model User {
-  id                 String     @id @default(cuid())
-  login              String     @unique
+  id                 String        @id @default(cuid())
+  login              String        @unique
   passwordHash       String?
-  mustChangePassword Boolean    @default(false)
+  mustChangePassword Boolean       @default(false)
   contact            String?
-  role               Role       @default(STUDENT)
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
+  role               Role          @default(STUDENT)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
   sessions           Session[]
-  auditAsActor       AuditLog[] @relation("AuditActor")
-  auditAsSubject     AuditLog[] @relation("AuditSubject")
+  entitlements       Entitlement[]
+  auditAsActor       AuditLog[]    @relation("AuditActor")
+  auditAsSubject     AuditLog[]    @relation("AuditSubject")
 
   @@index([role])
+}
+
+/// Доступ к платному продукту. Отзыв не удаляет запись: история остаётся в аудите.
+model Entitlement {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productSlug  String
+  grantedAt    DateTime  @default(now())
+  grantedBy    String?
+  validUntil   DateTime?
+  revokedAt    DateTime?
+  revokedBy    String?
+  revokeReason String?
+  source       String    @default("manual")
+  note         String?
+
+  @@index([userId, productSlug])
+  @@index([validUntil])
 }
 
 model Session {

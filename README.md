@@ -42,6 +42,10 @@ npm run admin -- create-owner --login owner
 
 Другие команды (`reset-password`, `change-login`, `list-users`, `clear-throttle`) — в [docs/ops/auth.md](docs/ops/auth.md).
 
+## Доступ к курсу
+
+Платный доступ — отдельная запись, а не роль: ученик остаётся учеником и после оплаты. Владелец и администратор выдают, продлевают и отзывают доступ на `/admin/access`, ученик видит свои доступы на `/me`. Команды выдачи и отзыва: `npm run admin -- grant --login <логин>`, `revoke`, `list-access`. Процедуры и что передать ученику — в [docs/ops/access.md](docs/ops/access.md).
+
 ## База данных
 
 Схема живёт в `packages/db/prisma/schema.prisma`, клиент генерируется в `packages/db/generated` (в git не попадает).

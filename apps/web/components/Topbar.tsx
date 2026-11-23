@@ -153,9 +153,14 @@ export default function Topbar({ brand, homeHref }: { brand: string; homeHref: s
             </Link>
           ) : (
             <>
-              <span className="auth-user">
+              <Link className="auth-user" href="/me">
                 <strong>{user.login}</strong>
-              </span>
+              </Link>
+              {user.role !== 'STUDENT' ? (
+                <Link className="auth-user" href="/admin/access">
+                  Доступы
+                </Link>
+              ) : null}
               <form action="/api/auth/logout" method="post">
                 <button className="auth-logout" type="submit">
                   Выйти
