@@ -12,6 +12,54 @@
 
 Учебный текст правится только в `content/`. Архив не правится. Слои репозитория, роли каталогов и правила работы — в [docs/STRUCTURE.md](docs/STRUCTURE.md).
 
+## Сайт курса
+
+Читалка глав на Next.js живёт в `apps/web` и читает тот же `content/`. Запуск из корня репозитория:
+
+```powershell
+npm install
+npm run dev
+```
+
+Сайт откроется на `http://localhost:3000`. Показывается основной продукт — обобщённый курс «AI-агент в инженерной работе»; какие курсы видны, задаётся списком `VISIBLE_COURSES` в `apps/web/lib/content.ts`. Оформление и принятые решения — в [docs/product/design.md](docs/product/design.md), планы изменений — в `openspec/changes/`.
+
+Проверка контента и сборка:
+
+```powershell
+npm test          # разбор front-matter, порядок глав, состав опубликованных курсов
+npm run lint      # ESLint
+npm run typecheck # проверка типов
+npm run build
+```
+
+## Учётные записи
+
+Вход по логину и паролю, без почты. Первый владелец создаётся командой:
+
+```powershell
+npm run admin -- create-owner --login owner
+```
+
+Другие команды (`reset-password`, `change-login`, `list-users`, `clear-throttle`) — в [docs/ops/auth.md](docs/ops/auth.md).
+
+## База данных
+
+Схема живёт в `packages/db/prisma/schema.prisma`, клиент генерируется в `packages/db/generated` (в git не попадает).
+
+```powershell
+npm run db:generate   # сгенерировать клиент после изменения схемы
+npm run db:validate   # проверить схему
+npm run db:migrate    # применить миграции к базе из DATABASE_URL
+```
+
+`GET /healthz` проверяет соединение с базой: `200 {"status":"ok","db":"up"}` или `503 {"status":"degraded","db":"down"}`.
+
+Локально базу удобнее всего поднять через Docker (см. `infra/docker-compose.yml`); на сервере всё делает `infra/deploy.sh`.
+
+## Эксплуатация
+
+Процедуры — в [docs/ops/README.md](docs/ops/README.md): создание сервера, деплой, откат, бэкапы и проверка восстановления.
+
 ## Обобщённый курс
 
 Основной продукт: один метод для всех ролей. Часть 0 с быстрым стартом, ядро из 14 глав, пять ролевых треков, шаблоны, квизы и итоговая работа.

@@ -1,0 +1,4 @@
+node_modules
+.next
+packages/db/generated
+package-lock.json

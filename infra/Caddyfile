@@ -1,0 +1,7 @@
+# HTTPS и сертификат: Caddy получает и продлевает его сам.
+# HTTP-запросы Caddy автоматически перенаправляет на HTTPS.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}

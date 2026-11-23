@@ -1,0 +1,9 @@
+[Unit]
+Description=ai-course: ежедневный бэкап базы
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ai-course/infra
+ExecStart=/usr/bin/env bash /opt/ai-course/infra/backup.sh
