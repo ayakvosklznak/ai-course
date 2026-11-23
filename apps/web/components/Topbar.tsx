@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface SearchHit {
   title: string;
@@ -18,12 +18,35 @@ interface SearchState {
   items: SearchHit[];
 }
 
+interface SessionUser {
+  login: string;
+  role: 'STUDENT' | 'ADMIN' | 'OWNER';
+  mustChangePassword: boolean;
+}
+
 export default function Topbar({ brand, homeHref }: { brand: string; homeHref: string }) {
   const router = useRouter();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<SearchState | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch('/api/auth/me')
+      .then((response) => (response.ok ? response.json() : { user: null }))
+      .then((data: { user: SessionUser | null }) => {
+        if (!cancelled) setUser(data.user);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function scheduleSearch(next: string) {
     setTerm(next);
@@ -123,6 +146,29 @@ export default function Topbar({ brand, homeHref }: { brand: string; homeHref: s
       </div>
 
       <div className="topbar-actions">
+        {user ? (
+          user.mustChangePassword ? (
+            <Link className="auth-user" href="/change-password">
+              <strong>{user.login}</strong> · сменить пароль
+            </Link>
+          ) : (
+            <>
+              <span className="auth-user">
+                <strong>{user.login}</strong>
+              </span>
+              <form action="/api/auth/logout" method="post">
+                <button className="auth-logout" type="submit">
+                  Выйти
+                </button>
+              </form>
+            </>
+          )
+        ) : (
+          <Link className="auth-user" href="/login">
+            Войти
+          </Link>
+        )}
+
         <button
           className="icon-btn theme-toggle"
           type="button"

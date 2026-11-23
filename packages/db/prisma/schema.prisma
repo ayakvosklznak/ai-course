@@ -14,3 +14,66 @@ model ServiceInfo {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+enum Role {
+  STUDENT
+  ADMIN
+  OWNER
+}
+
+model User {
+  id                 String     @id @default(cuid())
+  login              String     @unique
+  passwordHash       String?
+  mustChangePassword Boolean    @default(false)
+  contact            String?
+  role               Role       @default(STUDENT)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  sessions           Session[]
+  auditAsActor       AuditLog[] @relation("AuditActor")
+  auditAsSubject     AuditLog[] @relation("AuditSubject")
+
+  @@index([role])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userAgent  String?
+  ip         String?
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  subjectId String?
+  subject   User?    @relation("AuditSubject", fields: [subjectId], references: [id], onDelete: SetNull)
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([subjectId])
+}
+
+/// Счётчик попыток: защита от перебора паролей и массовых регистраций.
+model ThrottleCounter {
+  id           String    @id @default(cuid())
+  scope        String
+  key          String
+  windowStart  DateTime  @default(now())
+  count        Int       @default(0)
+  blockedUntil DateTime?
+
+  @@unique([scope, key])
+}
