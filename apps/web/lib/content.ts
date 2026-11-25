@@ -31,6 +31,7 @@ export interface ChapterNode {
   partDir: string;
   partTitle: string;
   partNumber: string;
+  courseDir: string;
 }
 
 export interface PartNode {
@@ -176,6 +177,7 @@ function readCourse(courseDir: string): CourseNode | null {
         partDir: entry.name,
         partTitle,
         partNumber,
+        courseDir,
       });
     }
 

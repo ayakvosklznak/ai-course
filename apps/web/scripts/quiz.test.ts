@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  getQuiz,
+  getQuizzes,
+  gradeQuiz,
+  isReviewRevealed,
+  quizProblems,
+  type Quiz,
+} from '../lib/quiz.ts';
+
+function quizOf(slug: string): Quiz {
+  const quiz = getQuiz(slug);
+  assert.ok(quiz, `нет квиза ${slug}`);
+  return quiz;
+}
+
+test('ключ ответов каждого квиза сходится с разбором', () => {
+  const problems = quizProblems();
+  assert.deepEqual(problems, [], JSON.stringify(problems, null, 2));
+  assert.equal(getQuizzes().length, 14);
+});
+
+test('тип вопроса берётся из пометки в заголовке', () => {
+  const quiz = quizOf('chapter-01-quiz');
+  assert.equal(quiz.questions[0].type, 'single');
+  assert.equal(quiz.questions[1].type, 'multiple');
+  assert.equal(quiz.questions[6].type, 'single');
+});
+
+test('вопрос без вариантов считается открытым', () => {
+  const quiz = quizOf('chapter-07-quiz');
+  const question = quiz.questions[6];
+  assert.equal(question.type, 'open');
+  assert.equal(question.options.length, 0);
+  assert.equal(quiz.key.find((entry) => entry.number === 7)?.open, true);
+});
+
+test('верный ответ в одном варианте засчитывается, лишний выбранный — нет', () => {
+  const quiz = quizOf('chapter-07-quiz');
+  const graded = gradeQuiz(quiz, [
+    { number: 1, selected: ['C'], text: '' },
+    { number: 2, selected: ['B'], text: '' },
+  ]);
+
+  const first = graded.answers.find((answer) => answer.number === 1);
+  const second = graded.answers.find((answer) => answer.number === 2);
+  assert.equal(first?.correct, true);
+  assert.equal(second?.correct, false);
+});
+
+test('вопрос с несколькими ответами требует все верные варианты', () => {
+  const quiz = quizOf('chapter-07-quiz');
+  const partial = gradeQuiz(quiz, [{ number: 3, selected: ['A', 'B'], text: '' }]);
+  const full = gradeQuiz(quiz, [{ number: 3, selected: ['A', 'B', 'C'], text: '' }]);
+
+  assert.equal(partial.answers[2].correct, false);
+  assert.equal(full.answers[2].correct, true);
+});
+
+test('открытый ответ ждёт проверки и не засчитывается автоматически', () => {
+  const quiz = quizOf('chapter-07-quiz');
+  const graded = gradeQuiz(quiz, [{ number: 7, selected: [], text: 'сценарий и права' }]);
+
+  assert.equal(graded.answers[6].correct, null);
+  assert.equal(graded.pendingCount, 1);
+  assert.equal(graded.answers[6].status, 'pending');
+});
+
+test('пустой открытый ответ не уходит на проверку', () => {
+  const quiz = quizOf('chapter-07-quiz');
+  const graded = gradeQuiz(quiz, [{ number: 7, selected: [], text: '' }]);
+
+  assert.equal(graded.answers[6].correct, false);
+  assert.equal(graded.pendingCount, 0);
+  assert.equal(graded.answers[6].status, 'skipped');
+});
+
+test('разбор раскрывается после исчерпания попыток с ошибками', () => {
+  const base = { score: 3, checkedMax: 7, maxScore: 7, pendingCount: 0, hasErrors: true };
+
+  assert.equal(isReviewRevealed({ ...base, attemptsUsed: 1 }), false);
+  assert.equal(isReviewRevealed({ ...base, attemptsUsed: 3 }), true);
+  assert.equal(
+    isReviewRevealed({ ...base, hasErrors: false, score: 7, attemptsUsed: 3 }),
+    true,
+  );
+});

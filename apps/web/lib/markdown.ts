@@ -96,8 +96,14 @@ export function renderMarkdown(markdown: string, options: RenderOptions = {}): R
   return { html, headings };
 }
 
+/** Разметка внутри строки: подсказки квиза, варианты ответов, пояснения. */
+export function renderInlineMarkdown(markdown: string): string {
+  return marked.parseInline(markdown, { async: false });
+}
+
 export function markdownToPlainText(markdown: string): string {
   return markdown
+    .replace(/```quiz-key[\s\S]*?```/g, ' ')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`[^`]*`/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')

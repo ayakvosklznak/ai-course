@@ -32,6 +32,7 @@ model User {
   updatedAt          DateTime      @updatedAt
   sessions           Session[]
   entitlements       Entitlement[]
+  quizAttempts       QuizAttempt[]
   auditAsActor       AuditLog[]    @relation("AuditActor")
   auditAsSubject     AuditLog[]    @relation("AuditSubject")
 
@@ -96,4 +97,45 @@ model ThrottleCounter {
   blockedUntil DateTime?
 
   @@unique([scope, key])
+}
+
+/// Попытка прохождения квиза. Идентификатор приходит с клиента: он же защищает
+/// от двойной записи при повторной отправке формы.
+model QuizAttempt {
+  id            String       @id
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizSlug      String
+  attemptNumber Int
+  keyHash       String
+  createdAt     DateTime     @default(now())
+  submittedAt   DateTime     @default(now())
+  score         Int          @default(0)
+  checkedMax    Int          @default(0)
+  maxScore      Int          @default(0)
+  pendingCount  Int          @default(0)
+  status        String       @default("graded")
+  answers       QuizAnswer[]
+
+  @@unique([userId, quizSlug, attemptNumber])
+  @@index([quizSlug])
+  @@index([userId])
+  @@index([status])
+}
+
+/// Ответ на вопрос попытки. `isCorrect = null` — открытый ответ ждёт проверки.
+model QuizAnswer {
+  id             String      @id @default(cuid())
+  attemptId      String
+  attempt        QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionNumber Int
+  selected       String      @default("")
+  textAnswer     String?
+  isCorrect      Boolean?
+  reviewStatus   String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+
+  @@unique([attemptId, questionNumber])
+  @@index([reviewStatus])
 }
