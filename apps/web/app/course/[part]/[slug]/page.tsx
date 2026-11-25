@@ -15,7 +15,7 @@ import {
 } from '@/lib/content';
 import { hasActiveEntitlement } from '@/lib/entitlements';
 import { renderMarkdown } from '@/lib/markdown';
-import { getQuiz, isQuizChapter, MAX_ATTEMPTS, type Quiz } from '@/lib/quiz';
+import { getQuiz, getQuizForChapter, isQuizChapter, MAX_ATTEMPTS, type Quiz } from '@/lib/quiz';
 import { listAttempts } from '@/lib/quiz-attempts';
 import { questionViews, resultView } from '@/lib/quiz-view';
 
@@ -256,6 +256,7 @@ export default async function ChapterPage({ params, searchParams }: PageProps) {
   const { html, headings } = renderMarkdown(body, {
     resolveHref: (href) => resolveContentHref(chapter.partDir, href),
   });
+  const chapterQuiz = getQuizForChapter(chapter.number);
 
   return (
     <PageShell course={course} activeHref={chapter.href}>
@@ -264,6 +265,23 @@ export default async function ChapterPage({ params, searchParams }: PageProps) {
           <h1>{chapter.title}</h1>
           <div dangerouslySetInnerHTML={{ __html: html }} />
         </article>
+
+        {chapterQuiz ? (
+          <Link className="chapter-quiz" href={chapterQuiz.href}>
+            <span className="chapter-quiz-text">
+              <span className="chapter-quiz-kicker">Проверка после главы</span>
+              <span className="chapter-quiz-title">
+                Пройти квиз к главе {chapterQuiz.chapterNumber}
+              </span>
+              <span className="chapter-quiz-meta">
+                {chapterQuiz.questions.length} вопросов · 3 попытки · разбор ошибок
+              </span>
+            </span>
+            <span className="chapter-quiz-arrow" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        ) : null}
 
         <nav className="chapter-nav" aria-label="Соседние материалы">
           {prev ? (

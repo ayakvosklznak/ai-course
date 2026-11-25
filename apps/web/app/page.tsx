@@ -23,7 +23,7 @@ export default function HomePage() {
   const firstChapter = course.parts[0]?.chapters[0];
 
   return (
-    <PageShell course={course}>
+    <PageShell course={course} home>
       <main className="content">
         <div className="home">
           <div className="home-eyebrow">Воркбук по AI-агентам</div>

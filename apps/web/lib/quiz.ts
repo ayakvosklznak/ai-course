@@ -302,6 +302,12 @@ export function getQuiz(slug: string): Quiz | null {
   return quizCache?.get(slug) ?? null;
 }
 
+/** Квиз, привязанный к номеру главы: нужен для призыва в конце главы. */
+export function getQuizForChapter(chapterNumber: number | null): Quiz | null {
+  if (chapterNumber === null || !Number.isFinite(chapterNumber)) return null;
+  return getQuizzes().find((quiz) => quiz.chapterNumber === chapterNumber) ?? null;
+}
+
 /** Все расхождения контента: используется тестом и проверкой публикации. */
 export function quizProblems(): QuizProblem[] {
   return getQuizzes().flatMap((quiz) =>

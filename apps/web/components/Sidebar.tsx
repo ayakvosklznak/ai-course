@@ -5,9 +5,11 @@ import { STATUS_LABELS } from '@/lib/labels';
 export default function Sidebar({
   course,
   activeHref,
+  home = false,
 }: {
   course: CourseNode;
   activeHref?: string;
+  home?: boolean;
 }) {
   const activePart = course.parts.find((part) =>
     part.chapters.some((chapter) => chapter.href === activeHref),
@@ -15,9 +17,11 @@ export default function Sidebar({
 
   return (
     <aside className="sidebar">
-      <Link href="/" className="sidebar-home">
-        ← Главная
-      </Link>
+      {home ? null : (
+        <Link href="/" className="sidebar-home">
+          ← Главная
+        </Link>
+      )}
 
       <div className="nav-course-title">{course.title}</div>
       <span className="nav-course-kind">{STATUS_LABELS[course.status] ?? course.status}</span>
