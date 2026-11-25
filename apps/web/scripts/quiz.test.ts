@@ -79,11 +79,40 @@ test('вопрос, где все варианты верные, — ошибк�
   );
 });
 
+test('верные ответы распределены по буквам, а не тянутся к одной', () => {
+  const counts = new Map<string, number>();
+  let total = 0;
+
+  for (const quiz of getQuizzes()) {
+    for (const entry of quiz.key) {
+      for (const letter of entry.correct) {
+        counts.set(letter, (counts.get(letter) ?? 0) + 1);
+        total += 1;
+      }
+    }
+  }
+
+  for (const letter of ['A', 'B', 'C', 'D']) {
+    const share = (counts.get(letter) ?? 0) / total;
+    assert.ok(share < 0.4, `буква ${letter}: ${counts.get(letter) ?? 0} из ${total}`);
+  }
+
+  for (const quiz of getQuizzes()) {
+    const letters = new Set(quiz.key.flatMap((entry) => entry.correct));
+    assert.ok(letters.size >= 3, `${quiz.slug}: верные только ${[...letters].join(', ')}`);
+  }
+});
+
 test('верный ответ в одном варианте засчитывается, лишний выбранный — нет', () => {
   const quiz = quizOf('chapter-07-quiz');
+  const correct = quiz.key.find((entry) => entry.number === 1)!.correct;
+  const wrong = quiz.questions[0].options
+    .map((option) => option.letter)
+    .find((letter) => !correct.includes(letter))!;
+
   const graded = gradeQuiz(quiz, [
-    { number: 1, selected: ['C'], text: '' },
-    { number: 2, selected: ['B'], text: '' },
+    { number: 1, selected: correct, text: '' },
+    { number: 2, selected: [wrong], text: '' },
   ]);
 
   const first = graded.answers.find((answer) => answer.number === 1);
@@ -94,8 +123,10 @@ test('верный ответ в одном варианте засчитыва�
 
 test('вопрос с несколькими ответами требует все верные варианты', () => {
   const quiz = quizOf('chapter-07-quiz');
-  const partial = gradeQuiz(quiz, [{ number: 3, selected: ['A', 'B'], text: '' }]);
-  const full = gradeQuiz(quiz, [{ number: 3, selected: ['A', 'B', 'C'], text: '' }]);
+  const correct = quiz.key.find((entry) => entry.number === 3)!.correct;
+
+  const partial = gradeQuiz(quiz, [{ number: 3, selected: correct.slice(1), text: '' }]);
+  const full = gradeQuiz(quiz, [{ number: 3, selected: correct, text: '' }]);
 
   assert.equal(partial.answers[2].correct, false);
   assert.equal(full.answers[2].correct, true);
