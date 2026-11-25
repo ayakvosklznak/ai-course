@@ -21,6 +21,7 @@ import { questionViews, resultView } from '@/lib/quiz-view';
 
 interface PageProps {
   params: Promise<{ part: string; slug: string }>;
+  searchParams: Promise<{ start?: string }>;
 }
 
 export const dynamic = 'force-dynamic';
@@ -57,7 +58,15 @@ function AccessNote({ title, children }: { title: string; children: React.ReactN
   );
 }
 
-async function QuizBody({ quiz, course }: { quiz: Quiz; course: CourseNode }) {
+async function QuizBody({
+  quiz,
+  course,
+  started,
+}: {
+  quiz: Quiz;
+  course: CourseNode;
+  started: boolean;
+}) {
   const questions = questionViews(quiz);
   const user = await getCurrentUser();
 
@@ -90,33 +99,52 @@ async function QuizBody({ quiz, course }: { quiz: Quiz; course: CourseNode }) {
 
   const attempts = await listAttempts(user.id, quiz.slug);
   const last = attempts[attempts.length - 1];
+  const canRetry = attempts.length < MAX_ATTEMPTS;
+  const nextAttemptNumber = attempts.length + 1;
 
-  return (
-    <>
-      {last ? (
-        <div className="quiz-previous">
-          <QuizResult result={resultView(quiz, last)} questions={questions} />
-          {!last.revealed ? (
-            <p className="quiz-note">
-              {last.pendingCount > 0
-                ? 'Разбор с правильными ответами откроется после проверки открытого ответа и исчерпания попыток.'
-                : `Разбор с правильными ответами откроется, когда вы используете все ${MAX_ATTEMPTS} попытки.`}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+  // Пока ученик не нажал «Пройти заново», показываем только результат: сначала разбор
+  // своих ошибок, и лишь по кнопке — форма следующей попытки.
+  if (!last || (started && canRetry)) {
+    return (
+      <>
+        {last ? (
+          <p className="quiz-note">
+            <Link href={quiz.href}>Вернуться к результату прошлой попытки</Link>
+          </p>
+        ) : null}
 
-      {attempts.length < MAX_ATTEMPTS ? (
         <QuizForm
           slug={quiz.slug}
-          attemptNumber={attempts.length + 1}
+          attemptNumber={nextAttemptNumber}
           attemptsTotal={MAX_ATTEMPTS}
           questions={questions}
         />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <QuizResult result={resultView(quiz, last)} questions={questions} />
+
+      {!last.revealed ? (
+        <p className="quiz-note">
+          {canRetry
+            ? `Разбор с правильными ответами откроется, когда вы используете все ${MAX_ATTEMPTS} попытки.`
+            : 'Разбор с правильными ответами появится, когда проверят открытый ответ.'}
+        </p>
+      ) : null}
+
+      {canRetry ? (
+        <div className="quiz-footer">
+          <Link className="btn primary" href={`${quiz.href}?start=1`}>
+            Пройти заново (попытка {nextAttemptNumber} из {MAX_ATTEMPTS})
+          </Link>
+        </div>
       ) : (
         <p className="quiz-note">
-          Все {MAX_ATTEMPTS} попытки использованы. Показан результат последней попытки
-          {last?.revealed ? ' и разбор ответов' : ''}.
+          Все {MAX_ATTEMPTS} попытки использованы
+          {last.revealed ? ': выше разбор ответов' : ''}.
         </p>
       )}
     </>
@@ -129,12 +157,14 @@ function QuizArticle({
   chapter,
   prev,
   next,
+  started,
 }: {
   quiz: Quiz;
   course: CourseNode;
   chapter: ChapterNode;
   prev: ChapterNode | null;
   next: ChapterNode | null;
+  started: boolean;
 }) {
   const intro = renderMarkdown(quiz.intro, {
     resolveHref: (href) => resolveContentHref(chapter.partDir, href),
@@ -150,7 +180,7 @@ function QuizArticle({
 
           <h2 id="вопросы">Вопросы</h2>
           <div className="quiz-body">
-            <QuizBody quiz={quiz} course={course} />
+            <QuizBody quiz={quiz} course={course} started={started} />
           </div>
 
           <div className="quiz-scale" dangerouslySetInnerHTML={{ __html: scale.html }} />
@@ -197,7 +227,7 @@ function QuizArticle({
   );
 }
 
-export default async function ChapterPage({ params }: PageProps) {
+export default async function ChapterPage({ params, searchParams }: PageProps) {
   const { part, slug } = await params;
   const data = getChapter(part, slug);
 
@@ -207,9 +237,18 @@ export default async function ChapterPage({ params }: PageProps) {
   const quiz = isQuizChapter(chapter) ? getQuiz(chapter.slug) : null;
 
   if (quiz) {
+    const { start } = await searchParams;
+
     return (
       <PageShell course={course} activeHref={chapter.href}>
-        <QuizArticle quiz={quiz} course={course} chapter={chapter} prev={prev} next={next} />
+        <QuizArticle
+          quiz={quiz}
+          course={course}
+          chapter={chapter}
+          prev={prev}
+          next={next}
+          started={start === '1'}
+        />
       </PageShell>
     );
   }

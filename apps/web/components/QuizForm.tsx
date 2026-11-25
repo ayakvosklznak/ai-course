@@ -73,7 +73,8 @@ export default function QuizForm({ slug, attemptNumber, attemptsTotal, questions
       }
 
       // Балл и разбор считает сервер: страница перерисовывается с результатом попытки.
-      window.location.reload();
+      // Адрес без `?start=1`, чтобы после отправки показать результат, а не новую форму.
+      window.location.assign(window.location.pathname);
     } catch {
       setError('Нет связи с сервером. Проверьте подключение и отправьте снова.');
       setSending(false);
