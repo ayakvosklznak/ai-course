@@ -49,10 +49,12 @@ export function renderMarkdown(markdown: string, options: RenderOptions = {}): R
     return `<blockquote class="callout callout-${calloutTone(lead)}"><p><strong>${lead}</strong>`;
   });
 
+  // Пункты чек-листов в тексте курса — не форма, а список: вместо выключенного
+  // чекбокса ставим тире, чтобы читатель не пытался его нажать.
   html = html.replace(
     /<input(?=[^>]*type="checkbox")[^>]*>/g,
     (input: string) =>
-      `<span class="task-box${input.includes('checked') ? ' is-done' : ''}" aria-hidden="true"></span>`,
+      `<span class="task-dash${input.includes('checked') ? ' is-done' : ''}" aria-hidden="true">${input.includes('checked') ? '✓' : '—'}</span>`,
   );
 
   if (options.resolveHref) {

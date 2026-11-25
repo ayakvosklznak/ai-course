@@ -669,44 +669,25 @@ html[data-theme='dark'] .theme-toggle .icon-sun {
   margin: 0.25em 0;
 }
 
-/* Чек-листы: вместо выключенных чекбоксов — рамка с галочкой */
+/* Чек-листы в главах: это список, а не форма — вместо чекбокса стоит тире */
 
-.prose ul:has(> li > .task-box) {
-  padding-left: 0;
+.prose ul:has(> li > .task-dash) {
+  padding-left: 1.1em;
 }
 
-.prose li:has(> .task-box) {
+.prose li:has(> .task-dash) {
   list-style: none;
 }
 
-.task-box {
+.task-dash {
   display: inline-block;
-  position: relative;
-  flex: none;
-  width: 15px;
-  height: 15px;
-  margin-right: 9px;
-  vertical-align: -2px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
+  min-width: 1em;
+  margin-right: 6px;
+  color: var(--muted);
 }
 
-.task-box.is-done {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.task-box.is-done::after {
-  content: '';
-  position: absolute;
-  top: 1px;
-  left: 4px;
-  width: 4px;
-  height: 8px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+.task-dash.is-done {
+  color: var(--accent);
 }
 
 .prose hr {
