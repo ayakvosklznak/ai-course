@@ -37,8 +37,8 @@ export default async function QuizStatsPage() {
         </div>
 
         <div className="admin-actions">
-          <Link className="btn" href="/admin/reviews">
-            Открытые ответы на проверку
+          <Link className="btn" href="/course/assessments/progress-tracker">
+            Как выглядит трекер у ученика
           </Link>
         </div>
 
@@ -55,7 +55,7 @@ export default async function QuizStatsPage() {
                   <th>Квиз</th>
                   <th>Попыток</th>
                   <th>Лучший балл</th>
-                  <th>На проверке</th>
+                  <th>Проходной</th>
                   <th>Последняя</th>
                 </tr>
               </thead>
@@ -68,7 +68,13 @@ export default async function QuizStatsPage() {
                     <td>
                       {item.bestScore} из {item.maxScore}
                     </td>
-                    <td>{item.pending}</td>
+                    <td>
+                      {item.maxScore > 0 && item.bestScore / item.maxScore >= 0.7 ? (
+                        <span className="badge-ok">сдан</span>
+                      ) : (
+                        <span className="badge-off">не сдан</span>
+                      )}
+                    </td>
                     <td>{item.lastSubmittedAt.toLocaleDateString('ru-RU')}</td>
                   </tr>
                 ))}

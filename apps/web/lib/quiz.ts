@@ -27,6 +27,8 @@ export interface QuizKeyEntry {
   number: number;
   open: boolean;
   correct: string[];
+  /** Ключевые слова открытого ответа: по ним ответ проверяется автоматически. */
+  keywords: string[];
 }
 
 export interface QuizExplanation {
@@ -59,8 +61,8 @@ export interface GradedAnswer {
   number: number;
   selected: string[];
   text: string;
-  correct: boolean | null;
-  status: 'graded' | 'pending' | 'skipped';
+  correct: boolean;
+  status: 'graded' | 'skipped';
 }
 
 export interface GradedQuiz {
@@ -68,7 +70,6 @@ export interface GradedQuiz {
   score: number;
   checkedMax: number;
   maxScore: number;
-  pendingCount: number;
   hasErrors: boolean;
 }
 
@@ -144,13 +145,16 @@ function parseKey(section: string): QuizKeyEntry[] {
 
   const entries: QuizKeyEntry[] = [];
   for (const line of fenced[1].split('\n')) {
-    const match = line.trim().match(/^(\d+):\s*(?:\[([A-Z,\s]+)\]|(open))$/);
+    const match = line.trim().match(/^(\d+):\s*(?:\[([A-Z,\s]+)\]|(open)(?:\s*\[([^\]]*)\])?)$/);
     if (!match) continue;
 
     entries.push({
       number: Number(match[1]),
       open: match[3] === 'open',
       correct: match[2] ? match[2].split(',').map((letter) => letter.trim()).filter(Boolean) : [],
+      keywords: match[4]
+        ? match[4].split(',').map((keyword) => keyword.trim()).filter(Boolean)
+        : [],
     });
   }
 
@@ -171,7 +175,7 @@ function buildQuiz(chapter: ChapterNode, body: string): Quiz {
     .update(
       JSON.stringify({
         questions: questions.map((question) => [question.number, question.type, question.options.map((option) => option.letter)]),
-        key: key.map((entry) => [entry.number, entry.open, entry.correct]),
+        key: key.map((entry) => [entry.number, entry.open, entry.correct, entry.keywords]),
       }),
     )
     .digest('hex')
@@ -221,12 +225,25 @@ export function validateQuiz(quiz: Quiz): QuizProblem[] {
 
     if (question.type === 'open') {
       if (!entry.open) add(question.number, 'у вопроса нет вариантов, а в ключе он не открытый');
+      if (entry.keywords.length < MIN_OPEN_KEYWORDS) {
+        add(
+          question.number,
+          `у открытого вопроса ${entry.keywords.length} ключевых слов, нужно не меньше ${MIN_OPEN_KEYWORDS}`,
+        );
+      }
+      for (const keyword of entry.keywords) {
+        if (keyword.length < 4) add(question.number, `ключевое слово «${keyword}» короче 4 символов`);
+      }
       continue;
     }
 
     if (entry.open) {
       add(question.number, 'у вопроса есть варианты, а в ключе он открытый');
       continue;
+    }
+
+    if (entry.keywords.length > 0) {
+      add(question.number, 'у вопроса с вариантами указаны ключевые слова');
     }
 
     if (entry.correct.length === 0) add(question.number, 'в ключе нет верного варианта');
@@ -315,6 +332,37 @@ export function quizProblems(): QuizProblem[] {
   );
 }
 
+/** Минимум ключевых слов у открытого вопроса: иначе автоматическая проверка бессмысленна. */
+const MIN_OPEN_KEYWORDS = 4;
+
+function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[^a-zа-я0-9]+/g, ' ');
+}
+
+/**
+ * Проверка открытого ответа по ключевым словам: слово считается найденным,
+ * если начало слова совпадает с началом ключа — так учитываются падежи
+ * («сценарий» и «сценария»).
+ */
+export function matchedKeywords(answer: string, keywords: string[]): string[] {
+  const words = normalizeText(answer).split(' ').filter(Boolean);
+
+  return keywords.filter((keyword) => {
+    const stem = normalizeText(keyword).replace(/\s+/g, '');
+    if (stem.length < 4) return false;
+    return words.some((word) => word.startsWith(stem.slice(0, 5)));
+  });
+}
+
+export function isOpenAnswerCorrect(answer: string, keywords: string[]): boolean {
+  if (answer.trim().length === 0) return false;
+  const needed = Math.ceil(keywords.length / 2);
+  return matchedKeywords(answer, keywords).length >= needed;
+}
+
 export function normalizeAnswer(raw: unknown, question: QuizQuestion): QuizAnswerInput | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const value = raw as { selected?: unknown; text?: unknown };
@@ -339,7 +387,6 @@ export function gradeQuiz(quiz: Quiz, answers: QuizAnswerInput[]): GradedQuiz {
   const graded: GradedAnswer[] = [];
   let score = 0;
   let checkedMax = 0;
-  let pendingCount = 0;
   let hasErrors = false;
 
   for (const question of quiz.questions) {
@@ -351,14 +398,20 @@ export function gradeQuiz(quiz: Quiz, answers: QuizAnswerInput[]): GradedQuiz {
     };
 
     if (question.type === 'open') {
+      checkedMax += 1;
+
       if (answer.text.length === 0) {
         graded.push({ ...answer, correct: false, status: 'skipped' });
-        checkedMax += 1;
         hasErrors = true;
         continue;
       }
-      graded.push({ ...answer, correct: null, status: 'pending' });
-      pendingCount += 1;
+
+      // Открытый ответ проверяется автоматически по ключевым словам из ключа:
+      // засчитываем, если найдена половина ключевых слов и больше.
+      const correct = isOpenAnswerCorrect(answer.text, entry?.keywords ?? []);
+      if (correct) score += 1;
+      else hasErrors = true;
+      graded.push({ ...answer, correct, status: 'graded' });
       continue;
     }
 
@@ -378,21 +431,22 @@ export function gradeQuiz(quiz: Quiz, answers: QuizAnswerInput[]): GradedQuiz {
     score,
     checkedMax,
     maxScore: quiz.questions.length,
-    pendingCount,
     hasErrors,
   };
 }
 
-/** Разбор раскрывается после ошибок и исчерпания попыток либо при полностью верном результате. */
+/**
+ * Разбор раскрывается, когда попытка решена без ошибок, или когда попытки
+ * исчерпаны и ошибки остались.
+ */
 export function isReviewRevealed(input: {
   score: number;
   checkedMax: number;
   maxScore: number;
-  pendingCount: number;
   hasErrors: boolean;
   attemptsUsed: number;
 }): boolean {
-  const solved = input.pendingCount === 0 && input.checkedMax > 0 && input.score === input.maxScore;
+  const solved = input.checkedMax > 0 && input.score === input.maxScore;
   if (solved) return true;
   return input.attemptsUsed >= MAX_ATTEMPTS && input.hasErrors;
 }

@@ -1,7 +1,5 @@
-import { writeAudit } from './auth';
-import { getPrisma } from './db';
+﻿import { getPrisma } from './db';
 import {
-  getQuiz,
   gradeQuiz,
   isReviewRevealed,
   MAX_ATTEMPTS,
@@ -25,7 +23,6 @@ export interface AttemptView {
   score: number;
   checkedMax: number;
   maxScore: number;
-  pendingCount: number;
   hasErrors: boolean;
   revealed: boolean;
   answers: AttemptAnswerView[];
@@ -38,7 +35,6 @@ interface AttemptRow {
   score: number;
   checkedMax: number;
   maxScore: number;
-  pendingCount: number;
   answers: {
     questionNumber: number;
     selected: string;
@@ -70,13 +66,11 @@ function toView(row: AttemptRow, attemptsUsed: number): AttemptView {
     score: row.score,
     checkedMax: row.checkedMax,
     maxScore: row.maxScore,
-    pendingCount: row.pendingCount,
     hasErrors,
     revealed: isReviewRevealed({
       score: row.score,
       checkedMax: row.checkedMax,
       maxScore: row.maxScore,
-      pendingCount: row.pendingCount,
       hasErrors,
       attemptsUsed,
     }),
@@ -111,8 +105,8 @@ export type SubmitOutcome =
   | { kind: 'invalid' };
 
 /**
- * Записывает попытку. Идентификатор приходит с формы: повторная отправка
- * возвращает уже сохранённый результат вместо второй записи.
+ * Р—Р°РїРёСЃС‹РІР°РµС‚ РїРѕРїС‹С‚РєСѓ. РРґРµРЅС‚РёС„РёРєР°С‚РѕСЂ РїСЂРёС…РѕРґРёС‚ СЃ С„РѕСЂРјС‹: РїРѕРІС‚РѕСЂРЅР°СЏ РѕС‚РїСЂР°РІРєР°
+ * РІРѕР·РІСЂР°С‰Р°РµС‚ СѓР¶Рµ СЃРѕС…СЂР°РЅС‘РЅРЅС‹Р№ СЂРµР·СѓР»СЊС‚Р°С‚ РІРјРµСЃС‚Рѕ РІС‚РѕСЂРѕР№ Р·Р°РїРёСЃРё.
  */
 export async function submitAttempt(input: {
   userId: string;
@@ -156,16 +150,15 @@ export async function submitAttempt(input: {
         score: graded.score,
         checkedMax: graded.checkedMax,
         maxScore: graded.maxScore,
-        pendingCount: graded.pendingCount,
-        status: graded.pendingCount > 0 ? 'pending_review' : 'graded',
+        pendingCount: 0,
+        status: 'graded',
         answers: {
           create: graded.answers.map((answer) => ({
             questionNumber: answer.number,
             selected: answer.selected.join(','),
             textAnswer: answer.text || null,
             isCorrect: answer.correct,
-            reviewStatus:
-              answer.status === 'pending' ? 'pending' : answer.status === 'skipped' ? 'skipped' : null,
+            reviewStatus: answer.status === 'skipped' ? 'skipped' : null,
           })),
         },
       },
@@ -178,7 +171,7 @@ export async function submitAttempt(input: {
       attemptsUsed: alreadyUsed + 1,
     };
   } catch {
-    // Параллельная отправка того же идентификатора: возвращаем сохранённое.
+    // РџР°СЂР°Р»Р»РµР»СЊРЅР°СЏ РѕС‚РїСЂР°РІРєР° С‚РѕРіРѕ Р¶Рµ РёРґРµРЅС‚РёС„РёРєР°С‚РѕСЂР°: РІРѕР·РІСЂР°С‰Р°РµРј СЃРѕС…СЂР°РЅС‘РЅРЅРѕРµ.
     const raced = await prisma.quizAttempt.findUnique({
       where: { id: input.attemptId },
       include: attemptInclude,
@@ -192,100 +185,12 @@ export async function submitAttempt(input: {
   }
 }
 
-export type ReviewOutcome = 'accepted' | 'rejected' | 'not-found' | 'already-reviewed';
-
-/** Решение человека по открытому ответу: только оно меняет итоговый балл. */
-export async function reviewOpenAnswer(
-  answerId: string,
-  decision: 'accepted' | 'rejected',
-  actorId: string,
-): Promise<ReviewOutcome> {
-  const prisma = getPrisma();
-  const answer = await prisma.quizAnswer.findUnique({ where: { id: answerId } });
-  if (!answer) return 'not-found';
-  if (answer.reviewStatus !== 'pending') return 'already-reviewed';
-
-  await prisma.$transaction(async (tx) => {
-    await tx.quizAnswer.update({
-      where: { id: answerId },
-      data: {
-        isCorrect: decision === 'accepted',
-        reviewStatus: decision,
-        reviewedBy: actorId,
-        reviewedAt: new Date(),
-      },
-    });
-
-    const answers = await tx.quizAnswer.findMany({ where: { attemptId: answer.attemptId } });
-    const score = answers.filter((item) => item.isCorrect === true).length;
-    const checkedMax = answers.filter((item) => item.isCorrect !== null).length;
-    const pendingCount = answers.filter((item) => item.isCorrect === null).length;
-
-    await tx.quizAttempt.update({
-      where: { id: answer.attemptId },
-      data: {
-        score,
-        checkedMax,
-        maxScore: answers.length,
-        pendingCount,
-        status: pendingCount > 0 ? 'pending_review' : 'graded',
-      },
-    });
-  });
-
-  await writeAudit({
-    actorId,
-    action: decision === 'accepted' ? 'quiz.answer.accepted' : 'quiz.answer.rejected',
-    details: { answerId, attemptId: answer.attemptId, question: answer.questionNumber },
-  });
-
-  return decision;
-}
-
-export interface PendingReviewView {
-  answerId: string;
-  quizSlug: string;
-  quizTitle: string;
-  questionNumber: number;
-  prompt: string;
-  login: string;
-  attemptNumber: number;
-  submittedAt: Date;
-  text: string;
-}
-
-export async function pendingOpenAnswers(): Promise<PendingReviewView[]> {
-  const rows = await getPrisma().quizAnswer.findMany({
-    where: { reviewStatus: 'pending' },
-    orderBy: { attempt: { submittedAt: 'asc' } },
-    include: { attempt: { include: { user: true } } },
-  });
-
-  return rows.map((row) => {
-    const quiz = getQuiz(row.attempt.quizSlug);
-    const question = quiz?.questions.find((item) => item.number === row.questionNumber);
-
-    return {
-      answerId: row.id,
-      quizSlug: row.attempt.quizSlug,
-      quizTitle: quiz?.title ?? row.attempt.quizSlug,
-      questionNumber: row.questionNumber,
-      prompt: question?.prompt ?? '',
-      login: row.attempt.user.login,
-      attemptNumber: row.attempt.attemptNumber,
-      submittedAt: row.attempt.submittedAt,
-      text: row.textAnswer ?? '',
-    };
-  });
-}
-
 export interface StudentQuizStat {
   login: string;
   quizSlug: string;
   attempts: number;
   bestScore: number;
   maxScore: number;
-  pending: number;
   lastSubmittedAt: Date;
 }
 
@@ -306,7 +211,6 @@ export async function quizStats(): Promise<StudentQuizStat[]> {
         attempts: 1,
         bestScore: row.score,
         maxScore: row.maxScore,
-        pending: row.pendingCount,
         lastSubmittedAt: row.submittedAt,
       });
       continue;
@@ -315,10 +219,59 @@ export async function quizStats(): Promise<StudentQuizStat[]> {
     current.attempts += 1;
     current.bestScore = Math.max(current.bestScore, row.score);
     current.maxScore = Math.max(current.maxScore, row.maxScore);
-    current.pending += row.pendingCount;
   }
 
   return [...map.values()].sort(
     (a, b) => a.login.localeCompare(b.login) || a.quizSlug.localeCompare(b.quizSlug),
   );
 }
+
+/** Сводка одного ученика по всем квизам: для трекера прохождения. */
+export interface StudentQuizProgress {
+  quizSlug: string;
+  attempts: number;
+  bestScore: number;
+  maxScore: number;
+  lastSubmittedAt: Date;
+  passed: boolean;
+}
+
+export async function studentProgress(
+  userId: string,
+  passMark = 0.7,
+): Promise<Map<string, StudentQuizProgress>> {
+  const rows = await getPrisma().quizAttempt.findMany({
+    where: { userId },
+    orderBy: { attemptNumber: 'asc' },
+  });
+
+  const map = new Map<string, StudentQuizProgress>();
+  for (const row of rows) {
+    const current = map.get(row.quizSlug);
+    const passed = row.maxScore > 0 && row.score / row.maxScore >= passMark;
+
+    if (!current) {
+      map.set(row.quizSlug, {
+        quizSlug: row.quizSlug,
+        attempts: 1,
+        bestScore: row.score,
+        maxScore: row.maxScore,
+        lastSubmittedAt: row.submittedAt,
+        passed,
+      });
+      continue;
+    }
+
+    current.attempts += 1;
+    current.bestScore = Math.max(current.bestScore, row.score);
+    current.maxScore = Math.max(current.maxScore, row.maxScore);
+    current.lastSubmittedAt = row.submittedAt;
+    current.passed = current.passed || passed;
+  }
+
+  return map;
+}
+
+
+
+

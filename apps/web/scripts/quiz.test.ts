@@ -5,6 +5,7 @@ import {
   getQuizzes,
   gradeQuiz,
   isReviewRevealed,
+  matchedKeywords,
   quizProblems,
   validateQuiz,
   type Quiz,
@@ -132,26 +133,42 @@ test('вопрос с несколькими ответами требует в�
   assert.equal(full.answers[2].correct, true);
 });
 
-test('открытый ответ ждёт проверки и не засчитывается автоматически', () => {
+test('открытый ответ засчитывается по ключевым словам', () => {
   const quiz = quizOf('chapter-07-quiz');
-  const graded = gradeQuiz(quiz, [{ number: 7, selected: [], text: 'сценарий и права' }]);
+  const entry = quiz.key.find((item) => item.number === 7)!;
+  assert.ok(entry.keywords.length >= 4);
 
-  assert.equal(graded.answers[6].correct, null);
-  assert.equal(graded.pendingCount, 1);
-  assert.equal(graded.answers[6].status, 'pending');
+  const good = gradeQuiz(quiz, [
+    {
+      number: 7,
+      selected: [],
+      text: 'Зафиксировать сценарий, источник данных, доступные инструменты и права.',
+    },
+  ]);
+  const weak = gradeQuiz(quiz, [{ number: 7, selected: [], text: 'Сценарий и всё.' }]);
+
+  assert.equal(good.answers[6].correct, true);
+  assert.equal(weak.answers[6].correct, false);
 });
 
-test('пустой открытый ответ не уходит на проверку', () => {
+test('ключевые слова учитывают падежи ответа', () => {
+  const quiz = quizOf('chapter-07-quiz');
+  const keywords = quiz.key.find((item) => item.number === 7)!.keywords;
+
+  assert.ok(matchedKeywords('Описал сценарии и риски', keywords).length >= 2);
+  assert.equal(matchedKeywords('Ничего не знаю', keywords).length, 0);
+});
+
+test('пустой открытый ответ не засчитывается', () => {
   const quiz = quizOf('chapter-07-quiz');
   const graded = gradeQuiz(quiz, [{ number: 7, selected: [], text: '' }]);
 
   assert.equal(graded.answers[6].correct, false);
-  assert.equal(graded.pendingCount, 0);
   assert.equal(graded.answers[6].status, 'skipped');
 });
 
 test('разбор раскрывается после исчерпания попыток с ошибками', () => {
-  const base = { score: 3, checkedMax: 7, maxScore: 7, pendingCount: 0, hasErrors: true };
+  const base = { score: 3, checkedMax: 7, maxScore: 7, hasErrors: true };
 
   assert.equal(isReviewRevealed({ ...base, attemptsUsed: 1 }), false);
   assert.equal(isReviewRevealed({ ...base, attemptsUsed: 3 }), true);

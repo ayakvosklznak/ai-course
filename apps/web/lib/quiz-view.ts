@@ -1,4 +1,4 @@
-import type { AttemptView } from './quiz-attempts';
+﻿import type { AttemptView } from './quiz-attempts';
 import type { Quiz } from './quiz';
 import { renderInlineMarkdown, renderMarkdown } from './markdown';
 
@@ -32,13 +32,12 @@ export interface QuizResultView {
   score: number;
   checkedMax: number;
   maxScore: number;
-  pendingCount: number;
   revealed: boolean;
   answers: QuizResultAnswerView[];
   explanations: Record<number, QuizExplanationView>;
 }
 
-/** Вопросы без ключа ответов: именно эти данные уходят в браузер. */
+/** Р’РѕРїСЂРѕСЃС‹ Р±РµР· РєР»СЋС‡Р° РѕС‚РІРµС‚РѕРІ: РёРјРµРЅРЅРѕ СЌС‚Рё РґР°РЅРЅС‹Рµ СѓС…РѕРґСЏС‚ РІ Р±СЂР°СѓР·РµСЂ. */
 export function questionViews(quiz: Quiz): QuizQuestionView[] {
   return quiz.questions.map((question) => {
     const title = `<p class="quiz-question-title">${renderInlineMarkdown(question.title)}</p>`;
@@ -74,9 +73,9 @@ export function resultView(quiz: Quiz, attempt: AttemptView): QuizResultView {
     score: attempt.score,
     checkedMax: attempt.checkedMax,
     maxScore: attempt.maxScore,
-    pendingCount: attempt.pendingCount,
     revealed: attempt.revealed,
     answers: attempt.answers,
     explanations,
   };
 }
+

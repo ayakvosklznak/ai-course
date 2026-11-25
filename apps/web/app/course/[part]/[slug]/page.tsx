@@ -5,6 +5,7 @@ import ArticleEnhancer from '@/components/ArticleEnhancer';
 import PageShell from '@/components/PageShell';
 import QuizForm from '@/components/QuizForm';
 import QuizResult from '@/components/QuizResult';
+import QuizTracker from '@/components/QuizTracker';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import {
   getAllChapters,
@@ -15,8 +16,15 @@ import {
 } from '@/lib/content';
 import { hasActiveEntitlement } from '@/lib/entitlements';
 import { renderMarkdown } from '@/lib/markdown';
-import { getQuiz, getQuizForChapter, isQuizChapter, MAX_ATTEMPTS, type Quiz } from '@/lib/quiz';
-import { listAttempts } from '@/lib/quiz-attempts';
+import {
+  getQuiz,
+  getQuizForChapter,
+  getQuizzes,
+  isQuizChapter,
+  MAX_ATTEMPTS,
+  type Quiz,
+} from '@/lib/quiz';
+import { listAttempts, studentProgress } from '@/lib/quiz-attempts';
 import { questionViews, resultView } from '@/lib/quiz-view';
 
 interface PageProps {
@@ -40,13 +48,60 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-function chapterHrefOf(course: CourseNode, chapter: ChapterNode, quiz: Quiz): string {
-  const chapters = course.parts.flatMap((part) => part.chapters);
+function chapterHrefOf(course: CourseNode, chapter: ChapterNode, quiz: Quiz): string {  const chapters = course.parts.flatMap((part) => part.chapters);
   const source = chapters.find(
     (item) => Number.isFinite(item.number) && item.number === quiz.chapterNumber,
   );
 
   return source?.href ?? chapter.href;
+}
+
+function isTrackerChapter(chapter: ChapterNode): boolean {
+  return chapter.partDir === 'assessments' && chapter.slug === 'progress-tracker';
+}
+
+async function TrackerArticle({ body, partDir }: { body: string; partDir: string }) {
+  const user = await getCurrentUser();
+  const quizzes = getQuizzes()
+    .slice()
+    .sort((a, b) => (a.chapterNumber ?? 99) - (b.chapterNumber ?? 99));
+  const progress = user ? await studentProgress(user.id) : new Map();
+
+  const introEnd = body.indexOf('## Результаты');
+  const rulesStart = body.indexOf('## Правила');
+  const intro = renderMarkdown(introEnd === -1 ? body : body.slice(0, introEnd), {
+    resolveHref: (href) => resolveContentHref(partDir, href),
+  });
+  const rules =
+    rulesStart === -1
+      ? null
+      : renderMarkdown(body.slice(rulesStart), {
+          resolveHref: (href) => resolveContentHref(partDir, href),
+        });
+
+  return (
+    <main className="content">
+      <article className="prose">
+        <h1>Трекер прохождения квизов</h1>
+        <div dangerouslySetInnerHTML={{ __html: intro.html }} />
+
+        <h2 id="результаты">Результаты</h2>
+        <QuizTracker
+          loggedIn={Boolean(user)}
+          progress={progress}
+          quizzes={quizzes.map((quiz) => ({
+            slug: quiz.slug,
+            title: quiz.title,
+            chapterNumber: quiz.chapterNumber,
+            href: quiz.href,
+            questions: quiz.questions.length,
+          }))}
+        />
+
+        {rules ? <div dangerouslySetInnerHTML={{ __html: rules.html }} /> : null}
+      </article>
+    </main>
+  );
 }
 
 function AccessNote({ title, children }: { title: string; children: React.ReactNode }) {
@@ -235,6 +290,14 @@ export default async function ChapterPage({ params, searchParams }: PageProps) {
 
   const { course, chapter, prev, next, body } = data;
   const quiz = isQuizChapter(chapter) ? getQuiz(chapter.slug) : null;
+
+  if (isTrackerChapter(chapter)) {
+    return (
+      <PageShell course={course} activeHref={chapter.href}>
+        <TrackerArticle body={body} partDir={chapter.partDir} />
+      </PageShell>
+    );
+  }
 
   if (quiz) {
     const { start } = await searchParams;

@@ -84,7 +84,7 @@ status: draft
 4: [C]
 5: [D]
 6: [B]
-7: open
+7: open [status, diff, restore, откат, оставить, коммит]
 ```
 
 ## Шкала

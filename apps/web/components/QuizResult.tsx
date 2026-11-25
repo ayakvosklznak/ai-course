@@ -1,10 +1,6 @@
 import type { QuizQuestionView, QuizResultView } from '@/lib/quiz-view';
 
 export function scoreLine(result: QuizResultView): string {
-  const checked = `${result.score} из ${result.checkedMax} зачтённых`;
-  if (result.pendingCount > 0) {
-    return `${checked}, ${result.pendingCount} на проверке`;
-  }
   return `${result.score} из ${result.maxScore}`;
 }
 
@@ -24,17 +20,10 @@ export default function QuizResult({
         <span className="quiz-score">{scoreLine(result)}</span>
       </div>
 
-      {result.pendingCount > 0 ? (
-        <p className="quiz-note">
-          Открытый ответ отправлен на проверку преподавателю. Балл уточнится после проверки.
-        </p>
-      ) : null}
-
       <ol className="quiz-review">
         {questions.map((question) => {
           const answer = answers.get(question.number);
-          const mark =
-            answer?.correct === true ? 'ok' : answer?.correct === null ? 'pending' : 'fail';
+          const mark = answer?.correct ? 'ok' : 'fail';
           const explanation = result.explanations[question.number];
 
           return (
@@ -42,9 +31,7 @@ export default function QuizResult({
               <div className="quiz-review-head">
                 <span className={`quiz-mark quiz-mark-${mark}`} aria-hidden="true" />
                 <span className="quiz-review-num">Вопрос {question.number}</span>
-                <span className="quiz-review-state">
-                  {mark === 'ok' ? 'верно' : mark === 'pending' ? 'на проверке' : 'неверно'}
-                </span>
+                <span className="quiz-review-state">{mark === 'ok' ? 'верно' : 'неверно'}</span>
               </div>
               <div className="quiz-prompt">
                 <div
