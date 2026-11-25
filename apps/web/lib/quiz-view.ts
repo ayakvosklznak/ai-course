@@ -1,6 +1,6 @@
 import type { AttemptView } from './quiz-attempts';
 import type { Quiz } from './quiz';
-import { renderInlineMarkdown } from './markdown';
+import { renderInlineMarkdown, renderMarkdown } from './markdown';
 
 export interface QuizOptionView {
   letter: string;
@@ -40,15 +40,20 @@ export interface QuizResultView {
 
 /** Вопросы без ключа ответов: именно эти данные уходят в браузер. */
 export function questionViews(quiz: Quiz): QuizQuestionView[] {
-  return quiz.questions.map((question) => ({
-    number: question.number,
-    promptHtml: renderInlineMarkdown(question.prompt),
-    type: question.type,
-    options: question.options.map((option) => ({
-      letter: option.letter,
-      textHtml: renderInlineMarkdown(option.text),
-    })),
-  }));
+  return quiz.questions.map((question) => {
+    const title = `<p class="quiz-question-title">${renderInlineMarkdown(question.title)}</p>`;
+    const body = question.body ? renderMarkdown(question.body).html : '';
+
+    return {
+      number: question.number,
+      promptHtml: title + body,
+      type: question.type,
+      options: question.options.map((option) => ({
+        letter: option.letter,
+        textHtml: renderInlineMarkdown(option.text),
+      })),
+    };
+  });
 }
 
 export function resultView(quiz: Quiz, attempt: AttemptView): QuizResultView {

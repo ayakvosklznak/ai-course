@@ -6,6 +6,7 @@ import {
   gradeQuiz,
   isReviewRevealed,
   quizProblems,
+  validateQuiz,
   type Quiz,
 } from '../lib/quiz.ts';
 
@@ -34,6 +35,48 @@ test('вопрос без вариантов считается открытым
   assert.equal(question.type, 'open');
   assert.equal(question.options.length, 0);
   assert.equal(quiz.key.find((entry) => entry.number === 7)?.open, true);
+});
+
+test('текст ситуации перед вариантами входит в вопрос', () => {
+  const question = quizOf('chapter-01-quiz').questions[6];
+
+  assert.match(question.title, /что сделать в первую очередь/i);
+  assert.match(question.body, /не ссылается на файлы проекта/);
+  assert.match(question.prompt, /не ссылается на файлы проекта/);
+});
+
+test('вопрос без формулировки и с односложным заголовком — ошибка', () => {
+  const base = quizOf('chapter-01-quiz');
+  const quiz: Quiz = {
+    ...base,
+    questions: base.questions.map((question) =>
+      question.number === 7 ? { ...question, title: 'Ситуация', body: '' } : question,
+    ),
+  };
+
+  const problems = validateQuiz(quiz);
+  assert.ok(
+    problems.some((problem) => problem.question === 7 && /нет формулировки/.test(problem.problem)),
+    JSON.stringify(problems),
+  );
+});
+
+test('вопрос, где все варианты верные, — ошибка', () => {
+  const base = quizOf('chapter-07-quiz');
+  const all = ['A', 'B', 'C', 'D'];
+  const quiz: Quiz = {
+    ...base,
+    key: base.key.map((entry) => (entry.number === 3 ? { ...entry, correct: all } : entry)),
+    explanations: base.explanations.map((entry) =>
+      entry.number === 3 ? { ...entry, correct: all } : entry,
+    ),
+  };
+
+  const problems = validateQuiz(quiz);
+  assert.ok(
+    problems.some((problem) => problem.question === 3 && /все варианты верные/.test(problem.problem)),
+    JSON.stringify(problems),
+  );
 });
 
 test('верный ответ в одном варианте засчитывается, лишний выбранный — нет', () => {

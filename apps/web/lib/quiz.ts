@@ -13,6 +13,11 @@ export interface QuizOption {
 
 export interface QuizQuestion {
   number: number;
+  /** Заголовок после номера: сам вопрос или короткое название ситуации. */
+  title: string;
+  /** Текст между заголовком и вариантами: ситуация, вводные данные, уточнение. */
+  body: string;
+  /** Заголовок и текст вместе: для текстовых мест вроде очереди проверки. */
   prompt: string;
   type: 'single' | 'multiple' | 'open';
   options: QuizOption[];
@@ -86,15 +91,23 @@ function parseQuestions(section: string): QuizQuestion[] {
     if (!match) continue;
 
     const options: QuizOption[] = [];
+    const bodyLines: string[] = [];
     for (const line of lines.slice(1)) {
       const option = line.match(/^- ([A-Z])\.\s+(.+)$/);
-      if (option) options.push({ letter: option[1], text: option[2].trim() });
+      if (option) {
+        options.push({ letter: option[1], text: option[2].trim() });
+        continue;
+      }
+      // Текст до первого варианта — часть вопроса: ситуация и формулировка задачи.
+      if (options.length === 0) bodyLines.push(line);
     }
 
-    const prompt = match[2].trim();
-    const type = options.length === 0 ? 'open' : MULTIPLE_MARK.test(prompt) ? 'multiple' : 'single';
+    const title = match[2].trim();
+    const body = bodyLines.join('\n').trim();
+    const prompt = body ? `${title}\n\n${body}` : title;
+    const type = options.length === 0 ? 'open' : MULTIPLE_MARK.test(title) ? 'multiple' : 'single';
 
-    questions.push({ number: Number(match[1]), prompt, type, options });
+    questions.push({ number: Number(match[1]), title, body, prompt, type, options });
   }
 
   return questions;
@@ -229,6 +242,19 @@ export function validateQuiz(quiz: Quiz): QuizProblem[] {
 
     if (question.type === 'single' && entry.correct.length !== 1) {
       add(question.number, 'вопрос с одним ответом, а в ключе несколько вариантов');
+    }
+
+    if (question.type === 'multiple' && entry.correct.length === question.options.length) {
+      add(question.number, 'все варианты верные: вопрос ничего не проверяет');
+    }
+
+    const words = question.title
+      .replace(/\(.*?\)/g, '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.length < 2 && question.body.length === 0) {
+      add(question.number, `нет формулировки вопроса, только заголовок «${question.title}»`);
     }
 
     if (explanation) {

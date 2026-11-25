@@ -46,7 +46,12 @@ export default function QuizResult({
                   {mark === 'ok' ? 'верно' : mark === 'pending' ? 'на проверке' : 'неверно'}
                 </span>
               </div>
-              <div className="quiz-prompt" dangerouslySetInnerHTML={{ __html: question.promptHtml }} />
+              <div className="quiz-prompt">
+                <div
+                  className="quiz-prompt-body"
+                  dangerouslySetInnerHTML={{ __html: question.promptHtml }}
+                />
+              </div>
 
               {question.type === 'open' ? (
                 answer?.text ? (

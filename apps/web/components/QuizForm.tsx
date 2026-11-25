@@ -100,11 +100,21 @@ export default function QuizForm({ slug, attemptNumber, attemptsTotal, questions
         }}
       >
         {questions.map((question) => (
-          <fieldset key={question.number} className="quiz-question">
-            <legend className="quiz-prompt">
-              <span className="quiz-num">{question.number}</span>
-              <span dangerouslySetInnerHTML={{ __html: question.promptHtml }} />
-            </legend>
+          <div
+            key={question.number}
+            className="quiz-question"
+            role="group"
+            aria-labelledby={`quiz-q-${question.number}`}
+          >
+            <div className="quiz-prompt" id={`quiz-q-${question.number}`}>
+              <span className="quiz-num" aria-hidden="true">
+                {question.number}
+              </span>
+              <div
+                className="quiz-prompt-body"
+                dangerouslySetInnerHTML={{ __html: question.promptHtml }}
+              />
+            </div>
 
             {question.type === 'open' ? (
               <label className="quiz-open">
@@ -149,7 +159,7 @@ export default function QuizForm({ slug, attemptNumber, attemptsTotal, questions
             {question.type === 'multiple' ? (
               <p className="quiz-note">Можно выбрать несколько вариантов.</p>
             ) : null}
-          </fieldset>
+          </div>
         ))}
 
         {error ? <div className="auth-error">{error}</div> : null}
