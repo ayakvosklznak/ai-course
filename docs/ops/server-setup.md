@@ -40,13 +40,31 @@ sudo mkdir -p /opt/ai-course && sudo chown deploy:deploy /opt/ai-course
 git clone <адрес репозитория> /opt/ai-course
 cd /opt/ai-course/infra
 cp ../.env.example .env
-# заполнить DATABASE_URL, POSTGRES_*, DOMAIN, BACKUP_BUCKET
+# заполнить POSTGRES_PASSWORD (случайный), DOMAIN, SUPPORT_CONTACT,
+# BACKUP_BUCKET и RCLONE_CONFIG
 chmod 600 .env
 ```
 
-## 5. DNS
+`DATABASE_URL` в `.env` заполнять не нужно: compose собирает его сам из `POSTGRES_*` и хоста `db`.
 
-A-запись домена на IP сервера. Проверить: `dig +short DOMAIN` возвращает этот IP.
+## 5. Домен и DNS
+
+Домен покупается у регистратора (например, Reg.ru, Namecheap, Cloudflare Registrar). После покупки в панели DNS создаётся запись:
+
+| Тип | Имя | Значение |
+|---|---|---|
+| `A` | `@` (или поддомен, например `course`) | IPv4 сервера |
+| `AAAA` | `@` | IPv6 сервера, если он есть; иначе не создавать |
+
+Проверить, что DNS уже разошёлся (обычно 5–30 минут, иногда до нескольких часов):
+
+```bash
+dig +short DOMAIN
+```
+
+Домен должен вернуть IP сервера до первого запуска: Caddy выпускает сертификат Let's Encrypt через HTTP-проверку, и порты 80/443 должны быть открыты.
+
+Если DNS ведётся в Cloudflare, на время первого запуска выключите прокси (серое облако). С включённым прокси нужен режим SSL «Full (strict)», иначе получится цикл редиректов.
 
 ## 6. Первый запуск
 
@@ -56,6 +74,17 @@ bash deploy.sh
 ```
 
 `deploy.sh` соберёт образ, применит миграции, поднимет сервисы и проверит `/healthz`. Caddy сам получит сертификат.
+
+Контент курса (`content/`) попадает в образ при сборке, поэтому после правок материалов нужен обычный деплой, а не правка файлов на сервере.
+
+Создайте владельца — без него некому выдавать доступы:
+
+```bash
+cd /opt/ai-course/infra
+docker compose --profile tools run --rm admin create-owner --login owner
+```
+
+Команда напечатает временный пароль; при первом входе сайт попросит его сменить. Остальные команды — в [auth.md](auth.md).
 
 ## 7. Бэкапы
 

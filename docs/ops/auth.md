@@ -4,11 +4,14 @@
 
 ## Создать владельца
 
-Первый владелец нужен, чтобы управлять ролями и доступами. Выполняется на сервере (или локально):
+Первый владелец нужен, чтобы управлять ролями и доступами. На сервере команда выполняется в контейнере из `infra/` (Node на хосте не нужен):
 
 ```bash
-npm run admin -- create-owner --login owner
+cd /opt/ai-course/infra
+docker compose --profile tools run --rm admin create-owner --login owner
 ```
+
+Локально та же команда: `npm run admin -- create-owner --login owner`.
 
 Команда напечатает временный пароль. При первом входе система потребует задать свой.
 
@@ -17,8 +20,11 @@ npm run admin -- create-owner --login owner
 ## Сбросить пароль ученику
 
 ```bash
-npm run admin -- reset-password --login student
+cd /opt/ai-course/infra
+docker compose --profile tools run --rm admin reset-password --login student
 ```
+
+Локально: `npm run admin -- reset-password --login student`.
 
 Что происходит:
 
@@ -31,7 +37,8 @@ npm run admin -- reset-password --login student
 ## Исправить опечатку в логине
 
 ```bash
-npm run admin -- change-login --from ivan_pp --to ivan
+cd /opt/ai-course/infra
+docker compose --profile tools run --rm admin change-login --from ivan_pp --to ivan
 ```
 
 Доступ и история сохраняются: логин — идентификатор, а не отдельная запись. Новый логин проверяется на занятость.
@@ -39,7 +46,8 @@ npm run admin -- change-login --from ivan_pp --to ivan
 ## Кто зарегистрирован
 
 ```bash
-npm run admin -- list-users
+cd /opt/ai-course/infra
+docker compose --profile tools run --rm admin list-users
 ```
 
 Показывает логин, роль, состояние (активен или без пароля) и контакт.
@@ -47,7 +55,8 @@ npm run admin -- list-users
 ## Снять блокировку после серии неудачных входов
 
 ```bash
-npm run admin -- clear-throttle
+cd /opt/ai-course/infra
+docker compose --profile tools run --rm admin clear-throttle
 ```
 
 Блокировка снимается сама через 10–15 минут; команда нужна, когда ученик ждать не может.

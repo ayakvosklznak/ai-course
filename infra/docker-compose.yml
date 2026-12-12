@@ -35,6 +35,21 @@ services:
       db:
         condition: service_healthy
 
+  # Разовые админ-команды: create-owner, reset-password, grant, revoke и т.д.
+  # Запуск: docker compose --profile tools run --rm admin <команда> [ключи]
+  admin:
+    profiles: ["tools"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: builder
+    entrypoint: ["node", "scripts/admin.mjs"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aicourse}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-aicourse}?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
   web:
     build:
       context: ..
@@ -44,6 +59,7 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-aicourse}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-aicourse}?schema=public
+      SUPPORT_CONTACT: ${SUPPORT_CONTACT:-}
     depends_on:
       db:
         condition: service_healthy
