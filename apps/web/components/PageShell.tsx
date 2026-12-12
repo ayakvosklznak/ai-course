@@ -5,17 +5,21 @@ import Sidebar from './Sidebar';
 export default function PageShell({
   course,
   activeHref,
-  home = false,
+  landing = false,
   children,
 }: {
   course: CourseNode;
   activeHref?: string;
-  home?: boolean;
+  landing?: boolean;
   children: ReactNode;
 }) {
+  if (landing) {
+    return <div className="layout layout-landing">{children}</div>;
+  }
+
   return (
     <div className="layout">
-      <Sidebar course={course} activeHref={activeHref} home={home} />
+      <Sidebar course={course} activeHref={activeHref} />
       {children}
     </div>
   );

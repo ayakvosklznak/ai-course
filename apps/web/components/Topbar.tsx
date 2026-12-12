@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 export interface SearchHit {
@@ -26,6 +26,7 @@ interface SessionUser {
 
 export default function Topbar({ brand, homeHref }: { brand: string; homeHref: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<SearchState | null>(null);
@@ -92,18 +93,31 @@ export default function Topbar({ brand, homeHref }: { brand: string; homeHref: s
 
   return (
     <header className="topbar">
-      <button
-        className="icon-btn burger"
-        type="button"
-        onClick={toggleNav}
-        aria-label="Содержание курса"
-      >
-        ☰
-      </button>
+      {pathname === homeHref ? null : (
+        <button
+          className="icon-btn burger"
+          type="button"
+          onClick={toggleNav}
+          aria-label="Содержание курса"
+        >
+          ☰
+        </button>
+      )}
 
       <Link href={homeHref} className="brand">
         {brand}
       </Link>
+
+      <nav className="topbar-nav" aria-label="Разделы курса">
+        <Link
+          href="/program"
+          className="topbar-tab"
+          aria-current={pathname === '/program' ? 'page' : undefined}
+        >
+          <span className="topbar-tab-full">Программа курса</span>
+          <span className="topbar-tab-short">Программа</span>
+        </Link>
+      </nav>
 
       <div className="search-wrap">
         <input

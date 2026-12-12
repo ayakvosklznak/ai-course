@@ -83,6 +83,37 @@ a:hover {
   color: var(--accent);
 }
 
+.topbar-nav {
+  display: flex;
+  align-items: center;
+}
+
+.topbar-tab {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.topbar-tab:hover {
+  color: var(--fg);
+  background: var(--panel);
+  text-decoration: none;
+}
+
+.topbar-tab[aria-current='page'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.topbar-tab-short {
+  display: none;
+}
+
 .search-wrap {
   position: relative;
   flex: 1 1 340px;
@@ -514,6 +545,10 @@ html[data-theme='dark'] .theme-toggle .icon-sun {
   grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--outline);
   align-items: start;
   width: 100%;
+}
+
+.layout.layout-landing {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Sidebar */
@@ -996,6 +1031,54 @@ html[data-theme='dark'] .callout-danger {
   margin: 0 0 22px;
 }
 
+.home-note {
+  margin: -12px 0 24px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.home-section {
+  margin-bottom: 44px;
+}
+
+.home-text {
+  max-width: 46rem;
+  margin: 0;
+  color: var(--muted);
+}
+
+.home-kicker {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.home-gains {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-gains li {
+  position: relative;
+  padding-left: 24px;
+  font-size: 0.95em;
+  color: var(--muted);
+}
+
+.home-gains li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .home-actions {
   display: flex;
   gap: 10px;
@@ -1056,11 +1139,49 @@ html[data-theme='dark'] .callout-danger {
   font-size: 0.92em;
 }
 
-.home-card .tag {
-  display: inline-block;
-  margin-top: 10px;
-  font-size: 11px;
-  color: var(--accent);
+.home-card .home-kicker {
+  margin-bottom: 6px;
+}
+
+.home-steps {
+  margin-bottom: 0;
+}
+
+.home-author {
+  margin-bottom: 44px;
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--panel);
+}
+
+.home-author .home-kicker {
+  margin-bottom: 6px;
+}
+
+.home-author p {
+  max-width: 52rem;
+  margin: 0;
+  font-size: 0.95em;
+  color: var(--muted);
+}
+
+.home-cta {
+  padding: 24px 26px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--panel);
+}
+
+.home-cta h2 {
+  margin: 0 0 8px;
+  font-size: var(--h2-size);
+  line-height: 1.25;
+}
+
+.home-cta .home-actions {
+  margin: 18px 0 0;
 }
 
 .home-section-title {
@@ -1127,6 +1248,80 @@ html[data-theme='dark'] .callout-danger {
 .home-toc-list a:hover {
   color: var(--fg);
   text-decoration: none;
+}
+
+/* Программа курса */
+
+.program-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 26px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.program-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin: 0 0 40px;
+}
+
+.program-fact {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 2px);
+  padding: 14px 16px;
+  background: var(--panel);
+}
+
+.program-fact dt {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.program-fact dd {
+  margin: 0;
+  font-size: 0.92em;
+}
+
+.program-outcomes {
+  margin: 0 0 40px;
+  padding: 16px 22px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--panel);
+  font-size: 0.95em;
+}
+
+.program-outcomes ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.program-outcomes li {
+  margin: 6px 0;
+}
+
+.program-part-duration {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.program-part-goal {
+  margin: 0 0 8px;
+  padding-left: 32px;
+  font-size: 0.92em;
+  color: var(--muted);
+}
+
+.program-cta {
+  margin-top: 40px;
+  margin-bottom: 0;
 }
 
 /* Quiz */
@@ -1633,7 +1828,36 @@ html[data-theme='dark'] .callout-danger {
 }
 
 @media (max-width: 520px) {
+  .topbar {
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
   .brand {
     display: none;
+  }
+
+  .topbar-tab {
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .topbar-tab-full {
+    display: none;
+  }
+
+  .topbar-tab-short {
+    display: inline;
+  }
+
+  .search-wrap {
+    flex-basis: 90px;
+  }
+
+  .program-part-duration {
+    max-width: 45%;
+    white-space: normal;
+    text-align: right;
+    font-size: 12px;
   }
 }

@@ -267,6 +267,20 @@ export function getChapterBody(chapter: ChapterNode): string {
   return parseFrontMatter(readFile(chapter.filePath)).body;
 }
 
+export function getCourseIndexBody(course: CourseNode): string {
+  const filePath = path.join(contentRoot(), course.dir, 'index.md');
+  return parseFrontMatter(readFile(filePath)).body;
+}
+
+export function getPartIndexBody(course: CourseNode, part: PartNode): string {
+  for (const name of ['index.md', 'README.md']) {
+    const filePath = path.join(contentRoot(), course.dir, part.dir, name);
+    if (fs.existsSync(filePath)) return parseFrontMatter(readFile(filePath)).body;
+  }
+
+  return '';
+}
+
 /**
  * Превращает относительную ссылку на файл контента в адрес страницы.
  * `keep` — оставить как есть (внешние ссылки, якоря), `text-only` — ссылка
