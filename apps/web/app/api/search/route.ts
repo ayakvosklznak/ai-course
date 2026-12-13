@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
-import { getAllChapters, getChapterBody } from '@/lib/content';
+import { isFreeChapter } from '@/lib/access';
+import { getCurrentUser, isStaff } from '@/lib/auth';
+import { getAllChapters, getChapterBody, getCourses } from '@/lib/content';
+import { hasActiveEntitlement } from '@/lib/entitlements';
 import { markdownToPlainText } from '@/lib/markdown';
 
 interface IndexEntry {
+  partDir: string;
+  slug: string;
+  courseDir: string;
   title: string;
   partTitle: string;
   href: string;
@@ -15,6 +21,9 @@ function getIndex(): IndexEntry[] {
   if (indexCache) return indexCache;
 
   indexCache = getAllChapters().map((chapter) => ({
+    partDir: chapter.partDir,
+    slug: chapter.slug,
+    courseDir: chapter.courseDir,
     title: chapter.title,
     partTitle: chapter.partTitle,
     href: chapter.href,
@@ -24,16 +33,29 @@ function getIndex(): IndexEntry[] {
   return indexCache;
 }
 
-export function GET(request: Request) {
+export async function GET(request: Request) {
   const query = (new URL(request.url).searchParams.get('q') ?? '').trim().toLowerCase();
 
   if (query.length < 2) {
     return NextResponse.json({ results: [] });
   }
 
+  const user = await getCurrentUser();
+  const openCourses = new Set<string>();
+
+  if (user) {
+    for (const course of getCourses()) {
+      if (isStaff(user) || (await hasActiveEntitlement(user.id, course.dir))) {
+        openCourses.add(course.dir);
+      }
+    }
+  }
+
   const results = [];
 
   for (const entry of getIndex()) {
+    if (!isFreeChapter(entry.partDir, entry.slug) && !openCourses.has(entry.courseDir)) continue;
+
     const haystack = `${entry.title} ${entry.text}`;
     const at = haystack.toLowerCase().indexOf(query);
     if (at === -1) continue;

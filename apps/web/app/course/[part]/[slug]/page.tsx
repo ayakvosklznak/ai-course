@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import ArticleEnhancer from '@/components/ArticleEnhancer';
 import PageShell from '@/components/PageShell';
 import QuizForm from '@/components/QuizForm';
 import QuizResult from '@/components/QuizResult';
 import QuizTracker from '@/components/QuizTracker';
+import { contentAccess, isFreeChapter } from '@/lib/access';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import {
   getAllChapters,
@@ -312,6 +313,34 @@ export default async function ChapterPage({ params, searchParams }: PageProps) {
           next={next}
           started={start === '1'}
         />
+      </PageShell>
+    );
+  }
+
+  const free = isFreeChapter(chapter.partDir, chapter.slug);
+  const reader = free ? null : await getCurrentUser();
+  const entitled =
+    reader && !isStaff(reader) ? await hasActiveEntitlement(reader.id, course.dir) : false;
+  const access = contentAccess(reader, free, entitled);
+
+  if (access === 'login') redirect(`/login?next=${encodeURIComponent(chapter.href)}`);
+
+  if (access === 'deny') {
+    return (
+      <PageShell course={course} activeHref={chapter.href}>
+        <main className="content">
+          <article className="prose">
+            <h1>{chapter.title}</h1>
+            <AccessNote title="Доступ к материалу не действует">
+              Материал открыт участникам с действующим доступом к курсу. Если вы оплатили курс —
+              сообщите администратору свой логин <strong>{reader?.login}</strong>, и он откроет
+              доступ. Свои доступы можно посмотреть на странице{' '}
+              <Link href="/me">«Мои доступы»</Link>.
+            </AccessNote>
+          </article>
+        </main>
+        <aside className="outline" aria-label="На этой странице" />
+        <ArticleEnhancer />
       </PageShell>
     );
   }
