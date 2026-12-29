@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
 import Topbar from '@/components/Topbar';
+import { courseHomeHref, getCourses } from '@/lib/content';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'AI-агент в инженерной работе',
-    template: '%s — AI-агент в инженерной работе',
+    default: 'Курсы по аналитике и AI',
+    template: '%s — курсы по аналитике и AI',
   },
-  description: 'Практический курс по работе с AI-агентами в инженерной практике.',
+  description: 'Учебные курсы по системной аналитике и работе с AI-агентами в инженерной практике.',
 };
 
 const themeScript = `
@@ -23,6 +24,13 @@ try {
 `;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const courses = getCourses().map((course) => ({
+    key: course.prefix || course.dir,
+    title: course.navTitle,
+    shortTitle: course.navShort,
+    href: courseHomeHref(course),
+  }));
+
   return (
     <html lang="ru" suppressHydrationWarning>
       <head>
@@ -38,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Script id="theme-init" strategy="beforeInteractive">
           {themeScript}
         </Script>
-        <Topbar brand="AI-агент в инженерной работе" homeHref="/" />
+        <Topbar brand="Курсы" courses={courses} />
         {children}
       </body>
     </html>

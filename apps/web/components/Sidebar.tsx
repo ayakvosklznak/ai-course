@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { CourseNode } from '@/lib/content';
+import { courseHomeHref, type CourseNode } from '@/lib/content';
 import { STATUS_LABELS } from '@/lib/labels';
 
 export default function Sidebar({
@@ -15,7 +15,7 @@ export default function Sidebar({
 
   return (
     <aside className="sidebar">
-      <Link href="/" className="sidebar-home">
+      <Link href={courseHomeHref(course)} className="sidebar-home">
         ← Главная
       </Link>
 

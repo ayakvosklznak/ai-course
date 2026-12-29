@@ -24,13 +24,36 @@ interface SessionUser {
   mustChangePassword: boolean;
 }
 
-export default function Topbar({ brand, homeHref }: { brand: string; homeHref: string }) {
+export interface CourseTab {
+  key: string;
+  title: string;
+  shortTitle: string;
+  href: string;
+}
+
+function findActiveCourse(pathname: string, courses: CourseTab[]): CourseTab | null {
+  const prefixed = courses
+    .filter((course) => course.href !== '/')
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((course) => pathname === course.href || pathname.startsWith(`${course.href}/`));
+
+  return prefixed ?? courses.find((course) => course.href === '/') ?? courses[0] ?? null;
+}
+
+export default function Topbar({ brand, courses }: { brand: string; courses: CourseTab[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<SearchState | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
+  const activeCourse = findActiveCourse(pathname, courses);
+  const onCourseHome = activeCourse !== null && pathname === activeCourse.href;
+  const onCourse = activeCourse !== null && (
+    pathname === activeCourse.href ||
+    pathname.startsWith(`${activeCourse.href === '/' ? '' : activeCourse.href}/course/`) ||
+    pathname === `${activeCourse.href === '/' ? '' : activeCourse.href}/program`
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +116,7 @@ export default function Topbar({ brand, homeHref }: { brand: string; homeHref: s
 
   return (
     <header className="topbar">
-      {pathname === homeHref ? null : (
+      {onCourseHome ? null : (
         <button
           className="icon-btn burger"
           type="button"
@@ -104,19 +127,22 @@ export default function Topbar({ brand, homeHref }: { brand: string; homeHref: s
         </button>
       )}
 
-      <Link href={homeHref} className="brand">
+      <Link href="/" className="brand">
         {brand}
       </Link>
 
       <nav className="topbar-nav" aria-label="Разделы курса">
-        <Link
-          href="/program"
-          className="topbar-tab"
-          aria-current={pathname === '/program' ? 'page' : undefined}
-        >
-          <span className="topbar-tab-full">Программа курса</span>
-          <span className="topbar-tab-short">Программа</span>
-        </Link>
+        {courses.map((course) => (
+          <Link
+            key={course.key}
+            href={course.href}
+            className="topbar-tab"
+            aria-current={onCourse && activeCourse?.key === course.key ? 'page' : undefined}
+          >
+            <span className="topbar-tab-full">{course.title}</span>
+            <span className="topbar-tab-short">{course.shortTitle}</span>
+          </Link>
+        ))}
       </nav>
 
       <div className="search-wrap">

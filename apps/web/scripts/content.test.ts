@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getAllChapters, getCourses, parseFrontMatter, VISIBLE_COURSES } from '../lib/content.ts';
+import {
+  getAllChapters,
+  getChapter,
+  getCourses,
+  parseFrontMatter,
+  VISIBLE_COURSES,
+} from '../lib/content.ts';
 
 test('front-matter разбирается вместе с кавычками', () => {
   const { data, body } = parseFrontMatter('---\ntitle: "Глава 1"\norder: 2\n---\n\nТекст');
@@ -26,8 +32,31 @@ test('у каждого материала есть заголовок и адр
   assert.ok(chapters.length > 0, 'курс не содержит материалов');
   for (const chapter of chapters) {
     assert.ok(chapter.title.length > 0, `пустой заголовок у ${chapter.filePath}`);
-    assert.match(chapter.href, /^\/course\/[^/]+\/[^/]+$/);
+    assert.match(chapter.href, /^(\/[a-z0-9-]+)?\/course\/[^/]+\/[^/]+$/);
   }
+});
+
+test('адреса материалов уникальны, а у курсов свои префиксы', () => {
+  const hrefs = getAllChapters().map((chapter) => chapter.href);
+  assert.equal(new Set(hrefs).size, hrefs.length);
+
+  const sa = getCourses().find((course) => course.dir === 'course-sa');
+  assert.ok(sa, 'курс системной аналитики не виден');
+  assert.ok(sa.prefix.length > 0);
+  for (const chapter of getAllChapters(sa.dir)) {
+    assert.ok(chapter.href.startsWith(`/${sa.prefix}/`));
+  }
+});
+
+test('материал ищется в пределах своего курса', () => {
+  const main = getChapter('part-1', 'chapter-01');
+  const sa = getChapter('part-1', 'chapter-01', 'sa');
+
+  assert.ok(main, 'нет главы 1 основного курса');
+  assert.ok(sa, 'нет главы 1 курса системной аналитики');
+  assert.equal(main.course.dir, 'course-unified');
+  assert.equal(sa.course.dir, 'course-sa');
+  assert.notEqual(main.chapter.href, sa.chapter.href);
 });
 
 test('материалы внутри части идут по возрастанию порядка', () => {

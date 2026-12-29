@@ -6,7 +6,7 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   Проект: сайт курса по AI-агентам в инженерной практике (репозиторий ai-course).
-  Учебный текст — источник истины в content/ (course, course-unified). Правится только там;
+  Учебный текст — источник истины в content/ (course, course-unified, course-sa). Правится только там;
   сайт отдаёт его, но не становится вторым источником. Правила репозитория — docs/STRUCTURE.md.
 
   Стек: Next.js (App Router, TypeScript) + PostgreSQL + Prisma, один контейнер приложения

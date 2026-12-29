@@ -1,7 +1,9 @@
 /**
- * Что открыто без действующего доступа: бесплатный быстрый старт (часть 0)
- * и три шаблона из бесплатного набора. Остальное — платные материалы курса.
+ * Что открыто без действующего доступа в основном курсе: бесплатный быстрый старт
+ * (часть 0) и три шаблона из бесплатного набора. Остальные курсы закрыты целиком.
  */
+const FREE_COURSE = 'course-unified';
+
 const FREE_PARTS = new Set(['part-0']);
 
 const FREE_CHAPTERS = new Set([
@@ -10,7 +12,8 @@ const FREE_CHAPTERS = new Set([
   'templates/review-checklist',
 ]);
 
-export function isFreeChapter(partDir: string, slug: string): boolean {
+export function isFreeChapter(courseDir: string, partDir: string, slug: string): boolean {
+  if (courseDir !== FREE_COURSE) return false;
   return FREE_PARTS.has(partDir) || FREE_CHAPTERS.has(`${partDir}/${slug}`);
 }
 

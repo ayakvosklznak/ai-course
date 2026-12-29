@@ -19,8 +19,8 @@ export async function POST(request: Request, { params }: RouteParams) {
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const partDir = quiz.relPath.split('/')[0];
-  const chapter = getChapter(partDir, quiz.slug);
-  const course = chapter?.course ?? getCourse(partDir);
+  const chapter = getChapter(partDir, quiz.slug, quiz.courseDir);
+  const course = chapter?.course ?? getCourse(quiz.courseDir);
   if (!course) return NextResponse.json({ error: 'not-found' }, { status: 404 });
 
   const allowed = isStaff(user) || (await hasActiveEntitlement(user.id, course.dir));

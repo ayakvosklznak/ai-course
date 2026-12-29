@@ -1,12 +1,13 @@
 # ai-course
 
-Курсы по работе с AI-агентами в инженерной практике. В репозитории два учебных продукта и один архив.
+Курсы по системной аналитике и работе с AI-агентами в инженерной практике. В репозитории три учебных продукта и один архив.
 
 ## Продукты
 
 | Продукт | Каталог | Аудитория | Статус |
 |---|---|---|---|
 | Обобщённый курс | [content/course-unified](content/course-unified/index.md) | Разработчики, QA-инженеры, DevOps/SRE, аналитики, менеджеры | `draft` v0.2, основной продукт |
+| Курс системной аналитики | [content/course-sa](content/course-sa/index.md) | Начинающие и практикующие аналитики, тестировщики, разработчики, менеджеры | `draft` v0.1, менторская программа |
 | Базовый курс | [content/course](content/course/index.md) | Системные, бизнес-, продуктовые и дата-аналитики | `published` v1.0.1 |
 | Архив | [docs/archive/course-v1.0.1](docs/archive/course-v1.0.1/README.md) | — | `archived`, только чтение |
 
@@ -21,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Сайт откроется на `http://localhost:3000`. Показывается основной продукт — обобщённый курс «AI-агент в инженерной работе»; какие курсы видны, задаётся списком `VISIBLE_COURSES` в `apps/web/lib/content.ts`. Оформление и принятые решения — в [docs/product/design.md](docs/product/design.md), планы изменений — в `openspec/changes/`.
+Сайт откроется на `http://localhost:3000`. В шапке видны вкладки курсов: основной курс «AI-агент в инженерной работе» живёт в корне (`/`, `/course/...`), курс «Системная аналитика» — под префиксом `sa` (`/sa`, `/sa/course/...`). Программа курса показывается на его главной странице в разделе `#program`; старые адреса `/program` и `/sa/program` перенаправляют туда же. Какие курсы видны, задаётся списком `VISIBLE_COURSES` в `apps/web/lib/content.ts`, а префикс курса — полем `prefix` в его `index.md`. Оформление и принятые решения — в [docs/product/design.md](docs/product/design.md), планы изменений — в `openspec/changes/`.
 
 Проверка контента и сборка:
 
@@ -86,6 +87,22 @@ npm run db:migrate    # применить миграции к базе из DAT
 - [Библиотека шаблонов](content/course-unified/templates/README.md)
 - [Проверки и рубрика итоговой работы](content/course-unified/assessments/README.md)
 - [Карта переиспользования базовых глав](content/course-unified/source-map.md)
+
+## Курс «Системная аналитика»
+
+Менторская программа на 12 недель по программе системной аналитики: 8 этапов от роли СА и требований до архитектуры, итогового изменения и выхода на рынок, сквозной проект и 4 пробных собеседования.
+
+[Оглавление курса](content/course-sa/index.md) · Программа на сайте: `/sa#program`
+
+- [Этап 1. Роль СА, процессы разработки и требования](content/course-sa/part-1/index.md)
+- [Этап 2. Моделирование поведения](content/course-sa/part-2/index.md)
+- [Этап 3. Данные, базы данных и SQL](content/course-sa/part-3/index.md)
+- [Этап 4. Синхронное взаимодействие, HTTP API и доступ](content/course-sa/part-4/index.md)
+- [Этап 5. Асинхронные интеграции и длительные операции](content/course-sa/part-5/index.md)
+- [Этап 6. Архитектура и основы System Design](content/course-sa/part-6/index.md)
+- [Этап 7. Связная документация и итоговое изменение](content/course-sa/part-7/index.md)
+- [Этап 8. Выход на рынок и сопровождение](content/course-sa/part-8/index.md)
+- [Приложение. Шаблоны и чек-листы](content/course-sa/templates/index.md)
 
 ## Базовый курс: издание для аналитиков
 
@@ -155,6 +172,7 @@ ai-course/
 │   └── useful_links.md
 └── content/                  учебный текст
     ├── course/               базовый курс
+    ├── course-sa/            курс системной аналитики
     └── course-unified/       обобщённый курс
 ```
 

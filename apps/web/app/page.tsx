@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageShell from '@/components/PageShell';
+import ProgramSection from '@/components/ProgramSection';
 import { getFirstCourse } from '@/lib/content';
 import { plural } from '@/lib/labels';
+
+export const metadata: Metadata = {
+  title: { absolute: 'AI-агент в инженерной работе' },
+  description: 'Практический курс по работе с AI-агентами в инженерной практике.',
+};
 
 const GAINS = [
   'AGENTS.md, который реально влияет на поведение агента',
@@ -66,7 +73,7 @@ export default function HomePage() {
             контекстом и правилами, получать проверяемый результат и доказывать его через Git. За
             90 минут — первый результат, за 20 часов — рабочая система и комплект артефактов для
             команды. Состав, модули и время — в{' '}
-            <Link href="/program">программе курса</Link>.
+            <Link href="#program">программе курса</Link>.
           </p>
 
           <p className="home-note">
@@ -81,7 +88,7 @@ export default function HomePage() {
                 Начать бесплатно
               </Link>
             ) : null}
-            <Link className="btn" href="/program">
+            <Link className="btn" href="#program">
               Программа курса
             </Link>
           </div>
@@ -107,6 +114,8 @@ export default function HomePage() {
               ))}
             </div>
           </section>
+
+          <ProgramSection course={course} />
 
           <section className="home-section">
             <h2 className="home-section-title">Кому подходит</h2>
@@ -138,7 +147,7 @@ export default function HomePage() {
                   Начать бесплатно
                 </Link>
               ) : null}
-              <Link className="btn" href="/program">
+              <Link className="btn" href="#program">
                 Программа курса
               </Link>
             </div>

@@ -54,7 +54,12 @@ export async function GET(request: Request) {
   const results = [];
 
   for (const entry of getIndex()) {
-    if (!isFreeChapter(entry.partDir, entry.slug) && !openCourses.has(entry.courseDir)) continue;
+    if (
+      !isFreeChapter(entry.courseDir, entry.partDir, entry.slug) &&
+      !openCourses.has(entry.courseDir)
+    ) {
+      continue;
+    }
 
     const haystack = `${entry.title} ${entry.text}`;
     const at = haystack.toLowerCase().indexOf(query);

@@ -39,6 +39,7 @@ export interface QuizExplanation {
 
 export interface Quiz {
   slug: string;
+  courseDir: string;
   title: string;
   chapterNumber: number | null;
   href: string;
@@ -183,6 +184,7 @@ function buildQuiz(chapter: ChapterNode, body: string): Quiz {
 
   return {
     slug: chapter.slug,
+    courseDir: chapter.courseDir,
     title: chapter.title,
     chapterNumber: Number.isFinite(chapter.number) ? chapter.number : null,
     href: chapter.href,
@@ -302,27 +304,32 @@ function emptyKeyProblem(quiz: Quiz): QuizProblem[] {
 
 let quizCache: Map<string, Quiz> | null = null;
 
-export function getQuizzes(): Quiz[] {
-  if (quizCache) return [...quizCache.values()];
+export function getQuizzes(courseDir?: string): Quiz[] {
+  if (!quizCache) {
+    const quizzes = getAllChapters()
+      .filter(isQuizChapter)
+      .map((chapter) => buildQuiz(chapter, getChapterBody(chapter)));
 
-  const quizzes = getAllChapters()
-    .filter(isQuizChapter)
-    .map((chapter) => buildQuiz(chapter, getChapterBody(chapter)));
+    quizCache = new Map(quizzes.map((quiz) => [`${quiz.courseDir}/${quiz.slug}`, quiz]));
+  }
 
-  quizCache = new Map(quizzes.map((quiz) => [quiz.slug, quiz]));
-  return quizzes;
+  const quizzes = [...quizCache.values()];
+  return courseDir ? quizzes.filter((quiz) => quiz.courseDir === courseDir) : quizzes;
 }
 
-export function getQuiz(slug: string): Quiz | null {
+export function getQuiz(slug: string, courseDir?: string): Quiz | null {
   if (!QUIZ_SLUG_PATTERN.test(slug)) return null;
-  if (!quizCache) getQuizzes();
-  return quizCache?.get(slug) ?? null;
+  return getQuizzes(courseDir).find((quiz) => quiz.slug === slug) ?? null;
 }
 
 /** Квиз, привязанный к номеру главы: нужен для призыва в конце главы. */
-export function getQuizForChapter(chapterNumber: number | null): Quiz | null {
+export function getQuizForChapter(courseDir: string, chapterNumber: number | null): Quiz | null {
   if (chapterNumber === null || !Number.isFinite(chapterNumber)) return null;
-  return getQuizzes().find((quiz) => quiz.chapterNumber === chapterNumber) ?? null;
+  return (
+    getQuizzes(courseDir).find(
+      (quiz) => quiz.courseDir === courseDir && quiz.chapterNumber === chapterNumber,
+    ) ?? null
+  );
 }
 
 /** Все расхождения контента: используется тестом и проверкой публикации. */

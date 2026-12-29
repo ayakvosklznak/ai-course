@@ -5,9 +5,10 @@ import type { LinkResolution } from './markdown';
 /**
  * Продукты, которые сайт показывает. Всё остальное в `content/` игнорируется:
  * черновики и будущие издания не попадают в навигацию, на главную и в поиск.
- * Основной продукт — обобщённый курс; базовое издание для аналитиков скрыто.
+ * Первый курс считается основным: он живёт в корне сайта, остальные — под своим
+ * префиксом из `prefix` в `index.md` (например, `/sa`).
  */
-export const VISIBLE_COURSES = ['course-unified'];
+export const VISIBLE_COURSES = ['course-unified', 'course-sa'];
 
 /**
  * Материалы, которые не показываются читателю: авторские заготовки с
@@ -45,9 +46,19 @@ export interface PartNode {
 
 export interface CourseNode {
   dir: string;
+  /** Сегмент адреса курса: пустой у основного курса, `sa` у `course-sa`. */
+  prefix: string;
   title: string;
+  /** Короткая подпись для вкладки в шапке. */
+  navTitle: string;
+  navShort: string;
   status: string;
   parts: PartNode[];
+}
+
+/** Адрес главной страницы курса: `/` у основного, `/<prefix>` у остальных. */
+export function courseHomeHref(course: CourseNode): string {
+  return course.prefix ? `/${course.prefix}` : '/';
 }
 
 export function parseFrontMatter(raw: string): { data: FrontMatter; body: string } {
@@ -134,6 +145,11 @@ function readCourse(courseDir: string): CourseNode | null {
   if (!fs.existsSync(courseIndexPath)) return null;
 
   const courseIndex = parseFrontMatter(readFile(courseIndexPath));
+  const isDefault = courseDir === VISIBLE_COURSES[0];
+  const prefix = (courseIndex.data.prefix ?? (isDefault ? '' : courseDir))
+    .trim()
+    .replace(/^\/+|\/+$/g, '');
+  const base = prefix ? `/${prefix}` : '';
   const parts: PartNode[] = [];
 
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
@@ -171,7 +187,7 @@ function readCourse(courseDir: string): CourseNode | null {
         order: orderOf(data, chapters.length + 1),
         number: Number.isFinite(chapterNumber) ? chapterNumber : Number.NaN,
         kind: data.kind ?? 'chapter',
-        href: `/course/${entry.name}/${slug}`,
+        href: `${base}/course/${entry.name}/${slug}`,
         relPath,
         filePath,
         partDir: entry.name,
@@ -205,9 +221,14 @@ function readCourse(courseDir: string): CourseNode | null {
     return a.order - b.order || a.dir.localeCompare(b.dir);
   });
 
+  const title = courseIndex.data.title ?? courseDir;
+
   return {
     dir: courseDir,
-    title: courseIndex.data.title ?? courseDir,
+    prefix,
+    title,
+    navTitle: courseIndex.data.navTitle ?? title,
+    navShort: courseIndex.data.navShort ?? courseIndex.data.navTitle ?? title,
     status: courseIndex.data.status ?? 'draft',
     parts,
   };
@@ -218,16 +239,9 @@ let coursesCache: CourseNode[] | null = null;
 export function getCourses(): CourseNode[] {
   if (coursesCache) return coursesCache;
 
-  const dirNames = fs
-    .readdirSync(contentRoot(), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
-
-  coursesCache = dirNames
-    .filter((dir) => VISIBLE_COURSES.includes(dir))
-    .map(readCourse)
-    .filter((course): course is CourseNode => course !== null);
+  coursesCache = VISIBLE_COURSES.map(readCourse).filter(
+    (course): course is CourseNode => course !== null,
+  );
 
   return coursesCache;
 }
@@ -236,12 +250,27 @@ export function getCourse(dir: string): CourseNode | undefined {
   return getCourses().find((course) => course.dir === dir);
 }
 
+export function getCourseByPrefix(prefix: string): CourseNode | undefined {
+  return getCourses().find((course) => course.prefix === prefix);
+}
+
 export function getFirstCourse(): CourseNode | undefined {
   return getCourses()[0];
 }
 
-export function getChapter(partDir: string, slug: string) {
-  for (const course of getCourses()) {
+/**
+ * Ищет материал в пределах курса. Без префикса читается основной курс —
+ * так старые адреса `/course/<part>/<slug>` продолжают работать.
+ */
+export function getChapter(partDir: string, slug: string, coursePrefix?: string) {
+  const courses =
+    coursePrefix === undefined
+      ? [getFirstCourse()].filter((course): course is CourseNode => Boolean(course))
+      : getCourses().filter(
+          (course) => course.prefix === coursePrefix || course.dir === coursePrefix,
+        );
+
+  for (const course of courses) {
     const flat = course.parts.flatMap((part) => part.chapters);
     const index = flat.findIndex((item) => item.partDir === partDir && item.slug === slug);
     if (index === -1) continue;
@@ -259,8 +288,12 @@ export function getChapter(partDir: string, slug: string) {
   return null;
 }
 
-export function getAllChapters(): ChapterNode[] {
-  return getCourses().flatMap((course) => course.parts.flatMap((part) => part.chapters));
+export function getAllChapters(courseDir?: string): ChapterNode[] {
+  const courses = courseDir
+    ? getCourses().filter((course) => course.dir === courseDir)
+    : getCourses();
+
+  return courses.flatMap((course) => course.parts.flatMap((part) => part.chapters));
 }
 
 export function getChapterBody(chapter: ChapterNode): string {
@@ -286,7 +319,11 @@ export function getPartIndexBody(course: CourseNode, part: PartNode): string {
  * `keep` — оставить как есть (внешние ссылки, якоря), `text-only` — ссылка
  * ведёт на материал, которого нет в читалке: оставляем только текст.
  */
-export function resolveContentHref(fromPartDir: string, href: string): LinkResolution {
+export function resolveContentHref(
+  courseDir: string,
+  fromPartDir: string,
+  href: string,
+): LinkResolution {
   if (/^(https?:|mailto:|tel:|#)/i.test(href)) return { kind: 'keep' };
 
   const pathPart = href.split('#')[0].split('?')[0];
@@ -296,6 +333,6 @@ export function resolveContentHref(fromPartDir: string, href: string): LinkResol
     .normalize(path.posix.join(fromPartDir, pathPart))
     .replace(/\.md$/, '');
 
-  const target = getAllChapters().find((chapter) => chapter.relPath === targetRel);
+  const target = getAllChapters(courseDir).find((chapter) => chapter.relPath === targetRel);
   return target ? { kind: 'href', href: target.href } : { kind: 'text-only' };
 }

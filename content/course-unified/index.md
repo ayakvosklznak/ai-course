@@ -1,5 +1,7 @@
 ---
 title: "AI-агент в инженерной работе: практический курс и воркбук"
+navTitle: "AI-агент"
+navShort: "AI"
 order: 0
 kind: course
 status: draft

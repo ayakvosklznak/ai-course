@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   getQuiz,
+  getQuizForChapter,
   getQuizzes,
   gradeQuiz,
   isReviewRevealed,
@@ -21,6 +22,13 @@ test('ключ ответов каждого квиза сходится с ра
   const problems = quizProblems();
   assert.deepEqual(problems, [], JSON.stringify(problems, null, 2));
   assert.equal(getQuizzes().length, 14);
+});
+
+test('квизы основного курса не привязываются к главам другого курса', () => {
+  assert.equal(getQuizzes('course-unified').length, 14);
+  assert.equal(getQuizzes('course-sa').length, 0);
+  assert.equal(getQuizForChapter('course-sa', 1), null);
+  assert.ok(getQuizForChapter('course-unified', 1));
 });
 
 test('тип вопроса берётся из пометки в заголовке', () => {

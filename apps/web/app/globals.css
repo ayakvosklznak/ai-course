@@ -86,6 +86,7 @@ a:hover {
 .topbar-nav {
   display: flex;
   align-items: center;
+  gap: 2px;
 }
 
 .topbar-tab {
@@ -1252,6 +1253,23 @@ html[data-theme='dark'] .callout-danger {
 
 /* Программа курса */
 
+.program-block {
+  scroll-margin-top: 64px;
+}
+
+.program-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 14px;
+}
+
+.program-head .home-section-title {
+  margin: 0;
+}
+
 .program-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1261,22 +1279,26 @@ html[data-theme='dark'] .callout-danger {
   color: var(--muted);
 }
 
+.program-head .program-meta {
+  margin: 0;
+}
+
 .program-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 14px;
-  margin: 0 0 40px;
+  gap: 12px;
+  margin: 0 0 26px;
 }
 
 .program-fact {
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  padding: 14px 16px;
+  padding: 12px 14px;
   background: var(--panel);
 }
 
 .program-fact dt {
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1285,16 +1307,27 @@ html[data-theme='dark'] .callout-danger {
 
 .program-fact dd {
   margin: 0;
-  font-size: 0.92em;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+
+.program-subtitle {
+  margin: 0 0 10px;
+  font-size: var(--h3-size);
+  line-height: 1.35;
+}
+
+.program-block-outcomes {
+  margin: 0 0 28px;
 }
 
 .program-outcomes {
-  margin: 0 0 40px;
-  padding: 16px 22px;
+  margin: 0 0 28px;
+  padding: 14px 20px;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 2px);
   background: var(--panel);
-  font-size: 0.95em;
+  font-size: 0.93em;
 }
 
 .program-outcomes ul {
@@ -1322,6 +1355,10 @@ html[data-theme='dark'] .callout-danger {
 .program-cta {
   margin-top: 40px;
   margin-bottom: 0;
+}
+
+.program-start {
+  margin: 18px 0 0;
 }
 
 /* Quiz */
